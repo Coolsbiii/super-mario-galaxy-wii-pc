@@ -116,14 +116,25 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   sleep 4
   shot "after-yes"
 
-  # 4. The new file's panel: select the file, then point at "Play with this File" in the
-  #    bottom-right corner (a column of spots across the button, so a miss at one height is
-  #    caught at the next; a press off the button does nothing).
-  pointer -0.22 0.15
-  shot "file-hover"
+  # 4. The game opens "Select an icon." with four faces (Mario, Luigi, Toad, Peach) and a
+  #    Mii button: point at Mario's (the first face, near (166, 135) of the 640x456 picture;
+  #    the hand sits at (326, 289) for pointer 0 0) and press A.
+  pointer -0.45 -0.71
+  shot "icon-hover"
   key a 5
-  shot "file-panel"
-  for spot in "0.50 0.45" "0.50 0.57" "0.50 0.69" "0.50 0.81" "0.50 0.93" "0.36 0.69" "0.64 0.69"; do
+  sleep 4
+  shot "icon-picked"
+  sleep 4
+  shot "after-icon"
+
+  # 5. The new file's panel: select the file if the game is back on the planets, then point
+  #    at "Play with this File" in the bottom-right corner (a few spots across the button;
+  #    a press off the button does nothing).
+  pointer -0.22 0.15
+  shot "file-again"
+  key a 5
+  shot "panel"
+  for spot in "0.55 0.58" "0.45 0.64" "0.65 0.64" "0.55 0.72"; do
     set -- $spot
     pointer "$1" "$2"
     shot "play-hover-$1-$2"
@@ -131,13 +142,13 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
     shot "play-click-$1-$2"
   done
 
-  # 5. The prologue: A taps with a picture each, so every scene is on the record.
+  # 6. The prologue: A taps with a picture each, so every scene is on the record.
   for step in $(seq 1 14); do
     key a 8
     shot "opening-$step"
   done
 
-  # 6. In play: A jumps, the stick walks, B shoots Star Bits at the pointer and a shake spins.
+  # 7. In play: A jumps, the stick walks, B shoots Star Bits at the pointer and a shake spins.
   pointer 0.00 0.00
   echo "hold a" >&9; route "hold a (jump)"; sleep 7; shot "play-jump-1"; sleep 7; shot "play-jump-2"; echo "release a" >&9
   echo "nunchuk stick 0 1" >&9; route "nunchuk stick forward"; sleep 5; shot "play-walk-1"; sleep 5; shot "play-walk-2"; echo "nunchuk stick 0 0" >&9
@@ -146,7 +157,7 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   shot "play-starbits"
   echo "shake" >&9; route "shake (spin)"; sleep 3; shot "play-spin"
 
-  # 7. More A taps in case a dialog or a scene change is still in the way.
+  # 8. More A taps in case a dialog or a scene change is still in the way.
   for step in $(seq 1 8); do
     key a 9
     shot "more-$step"
