@@ -24,8 +24,10 @@ scaled to the window).
 
 ## Get a build
 
-The [`latest` release](../../releases/tag/latest) holds `super-mario-galaxy-wii-pc-windows.zip`
-(a single LZMA zip — open with 7-Zip or WinRAR, extract, run `play\Play.bat`), built by
+The [`latest` release](../../releases/tag/latest) holds the Windows build as
+`super-mario-galaxy-wii-pc-windows.zip` — a single LZMA zip when it fits GitHub's 2 GiB
+asset limit, otherwise the split plain-zip volumes `super-mario-galaxy-wii-pc-windows.zip.001`
+and `.002` (open `.001` with 7-Zip or WinRAR, extract, run `play\Play.bat`). It is built by
 the Actions workflow on every push. The [`playtest` release](../../releases/tag/playtest)
 holds screenshots and the fps report from the headless Linux play test.
 

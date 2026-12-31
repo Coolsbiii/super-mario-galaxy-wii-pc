@@ -64,58 +64,65 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
 
 (
   for i in $(seq 1 120); do [ -p "$PIPE_PATH" ] && break; sleep 1; done
-  exec 9>"$PIPE_PATH"
+  # Read-write, so this end never blocks or SIGPIPEs if the game stops reading.
+  exec 9<>"$PIPE_PATH"
   route "pipe open"
   n=1
   shot() { printf 'shot %s/smoke/shot-%02d.ppm\n' "$HERE" "$n" >&9; route "shot $n ($1)"; n=$((n + 1)); }
   key() { echo "press $1" >&9; route "press $1"; sleep "${2:-4}"; }
   pointer() { echo "pointer $1 $2" >&9; route "pointer $1 $2"; sleep 2; }
 
-  # 1. Boot: Wii strap notices and the title screen; every one of them takes A.
-  sleep 14
+  # 1. Power-on: the Wii Remote strap notice takes A, and the title screen asks for
+  #    A and B held together.
+  sleep 12
   shot "boot"
-  for step in 1 2 3 4; do key a 6; shot "after-a-$step"; done
+  key a 5
+  shot "title"
+  echo "hold a" >&9; echo "hold b" >&9
+  route "hold a + b (title)"
+  sleep 1
+  echo "release a" >&9; echo "release b" >&9
+  sleep 8
+  shot "after-ab-1"
+  sleep 8
+  shot "after-ab-2"
 
-  # 2. Title and file select take the pointer and A: sweep the pointer over a 3x3 grid,
-  #    photographing each spot, and click A in the middle of each.
-  for gy in 0.35 0.00 -0.35; do
-    for gx in -0.45 0.00 0.45; do
-      pointer "$gx" "$gy"
-      shot "grid $gx $gy"
-      key a 5
-    done
-  done
-  shot "after-grid"
-  key b 4
-
-  # 3. A new file: the slot nearest the middle, the dialog's default, and on into the
-  #    opening (the pointer sits at the middle and A confirms).
+  # 2. File select: the new-file slot is to the right; A takes each dialog's default
+  #    ("create a new file?" Yes, the save icon).
+  key right 2
+  shot "file-right"
+  key a 6
+  shot "file-a-1"
+  key a 6
+  shot "file-a-2"
+  key a 6
+  shot "file-a-3"
   pointer 0.00 0.00
   key a 6
-  shot "slot-a"
+  shot "file-a-4"
   key a 6
-  shot "slot-aa"
-  key a 6
-  shot "slot-aaa"
+  shot "file-a-5"
 
-  # 4. The opening and the first level: A taps with pictures, and A held for a while
-  #    (in a level, A jumps).
+  # 3. The prologue: A taps with a picture each, so every scene is on the record.
+  for step in $(seq 1 14); do
+    key a 9
+    shot "opening-$step"
+  done
+
+  # 4. In play: A jumps, the stick walks, B shoots Star Bits at the pointer and a shake spins.
+  pointer 0.00 0.00
+  echo "hold a" >&9; route "hold a (jump)"; sleep 7; shot "play-jump-1"; sleep 7; shot "play-jump-2"; echo "release a" >&9
+  echo "nunchuk stick 0 1" >&9; route "nunchuk stick forward"; sleep 5; shot "play-walk-1"; sleep 5; shot "play-walk-2"; echo "nunchuk stick 0 0" >&9
+  pointer 0.35 0.00
+  key b 3
+  shot "play-starbits"
+  echo "shake" >&9; route "shake (spin)"; sleep 3; shot "play-spin"
+
+  # 5. More A taps in case a dialog or a scene change is still in the way.
   for step in $(seq 1 8); do
-    sleep 12
-    shot "wait-$step"
-    echo "press a" >&9
-    route "press a (wait-$step)"
+    key a 9
+    shot "more-$step"
   done
-  echo "hold a" >&9
-  route "hold a"
-  for step in $(seq 1 4); do
-    sleep 10
-    shot "held-$step"
-  done
-  echo "release a" >&9
-  route "release a"
-  sleep 6
-  shot "end"
 
   echo "power" >&9
   route "power"

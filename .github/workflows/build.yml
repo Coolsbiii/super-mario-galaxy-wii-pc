@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Cache the game disc
+        id: disc
         uses: actions/cache@v4
         with:
           path: disc/RMGE01.archive
@@ -37,6 +38,14 @@ jobs:
 
       - name: Build the port from the disc
         run: bash scripts/setup-linux.sh --fetch
+
+      - name: Save the game disc
+        if: always() && steps.disc.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: disc/RMGE01.archive
+          key: smg-disc-rmge01
 
       - name: Free runner disk space
         run: |
@@ -101,6 +110,7 @@ jobs:
             mingw-w64-clang-x86_64-shaderc
 
       - name: Cache the game disc
+        id: disc
         uses: actions/cache@v4
         with:
           path: disc/RMGE01.archive
@@ -112,6 +122,14 @@ jobs:
         env:
           MSYS2_ROOT: C:\msys64
         run: ./scripts/setup-windows.ps1 -Fetch
+
+      - name: Save the game disc
+        if: always() && steps.disc.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: disc/RMGE01.archive
+          key: smg-disc-rmge01
 
       - name: Free runner disk space
         shell: pwsh
