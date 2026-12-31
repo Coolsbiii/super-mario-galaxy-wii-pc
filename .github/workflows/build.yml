@@ -61,11 +61,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          [ -d smoke ] || exit 0
           gh release view playtest >/dev/null 2>&1 || gh release create playtest \
             --title "Play-test screenshots" \
             --notes "Screenshots from a headless boot (Xvfb + lavapipe) of the built Linux game, taken through the runtime's control pipe." || true
-          files=(smoke/*.png smoke/run.log smoke/fps.txt)
-          [ -f smoke/route.txt ] && files+=(smoke/route.txt)
+          shopt -s nullglob
+          files=(smoke/*.png smoke/run.log smoke/fps.txt smoke/route.txt smoke/xvfb.log)
+          shopt -u nullglob
+          [ "${#files[@]}" -gt 0 ] || exit 0
           for attempt in 1 2 3 4 5; do
             if gh release upload playtest "${files[@]}" --clobber; then break; fi
             sleep 10

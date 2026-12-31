@@ -15,9 +15,24 @@ mkdir -p smoke
 rm -f smoke/shot-*.ppm smoke/shot-*.png smoke/run.log smoke/control smoke/route.txt
 
 export DISPLAY=:99
-Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
+Xvfb :99 -screen 0 1280x720x24 > smoke/xvfb.log 2>&1 &
 XVFB_PID=$!
 trap 'kill "${GAME_PID:-}" "$XVFB_PID" "${WRITER_PID:-}" 2>/dev/null || true' EXIT
+# Wait for the display to take connections: the game's window system setup (glfwInit)
+# fails at once ("stop: no window system") if it runs before Xvfb is listening.
+python3 - <<'EOF'
+import socket, sys, time
+for _ in range(150):
+    try:
+        s = socket.socket(socket.AF_UNIX)
+        s.connect('/tmp/.X11-unix/X99')
+        s.close()
+        sys.exit(0)
+    except OSError:
+        time.sleep(0.2)
+sys.exit(1)
+EOF
+[ $? -eq 0 ] || { echo "FAIL: Xvfb did not start (see smoke/xvfb.log)"; exit 1; }
 
 ICD=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1 || true)
 [ -n "$ICD" ] && export VK_ICD_FILENAMES="$ICD"
@@ -35,13 +50,15 @@ PIPE_PATH="$HERE/smoke/control"
 export WII_RECOMP_CONTROL="$PIPE_PATH"
 
 CAP=${SMOKE_CAP:-1500}
-timeout -k 10 "${CAP}s" bash -c 'cd play && exec ./wii-recomp "games/'"$ID"'.wrd"' > smoke/run.log 2>&1 &
-GAME_PID=$!
 
 # A placeholder with a valid Dolphin-style pack name: the HD loader counts it when the
-# first texture is decoded, proving the hook is in the built runtime.
+# first texture is decoded, proving the hook is in the built runtime. Made before the
+# game starts so it exists by the first texture.
 mkdir -p play/mods/textures
 : > "play/mods/textures/tex1_128x128_0123456789abcdef_14.png"
+
+timeout -k 10 "${CAP}s" bash -c 'cd play && exec ./wii-recomp "games/'"$ID"'.wrd"' > smoke/run.log 2>&1 &
+GAME_PID=$!
 
 route() { echo "$(date +%s) $*" >> smoke/route.txt; }
 

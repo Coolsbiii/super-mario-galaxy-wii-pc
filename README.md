@@ -65,9 +65,9 @@ the left hand's stick and buttons are the Nunchuk.
 | --- | --- |
 | Mouse | Pointer (menus, Star Bits) |
 | Left click or `E`/`Enter` | A — confirm, jump |
-| Right click or `Backspace` | B — cancel, spin attack |
+| Right click or `Backspace` | B — shoot Star Bits |
 | `W`, `S`, `A`, `D` or arrows | Nunchuk stick — move |
-| `Q` | Shake |
+| `Q` | Shake — spin attack |
 | `1`, `2` | 1, 2 |
 | `=` / `-` | + / − |
 | `H` | Home |
