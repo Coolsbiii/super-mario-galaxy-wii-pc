@@ -1,0 +1,18 @@
+{
+  "id": "RMGE01",
+  "title": "Super Mario Galaxy",
+  "region": "USA (NTSC-U, 60 Hz)",
+  "revision": 0,
+  "fifo_breakpoints": false,
+  "scale": "3/1",
+  "runtime": {
+    "repository": "https://github.com/Zontex/wii-recomp.git",
+    "commit": "b4ffa87a4efb188340b9a4d87008ef670b576adc"
+  },
+  "disc": {
+    "source": "https://archive.org/download/super-mario-galaxy-usa-en-fr-es_202602/Super%20Mario%20Galaxy%20%28USA%29%20%28En%2CFr%2CEs%29.wbfs",
+    "page": "https://archive.org/details/super-mario-galaxy-usa-en-fr-es_202602",
+    "size": 3508535296,
+    "sha1": "925af5b6b84ad1ca279c3a5633fdb38821e071bd"
+  }
+}

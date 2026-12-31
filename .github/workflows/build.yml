@@ -1,0 +1,176 @@
+name: Build and play test
+
+# Public build/play-test harness for the Super Mario Galaxy native port. The disc is sourced
+# from the URL in game.json (SHA-1 checked) and translated in CI; no game code lives here.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux build and play test
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache the game disc
+        uses: actions/cache@v4
+        with:
+          path: disc/RMGE01.archive
+          key: smg-disc-rmge01
+          restore-keys: smg-disc-
+
+      - name: Install build tools and software Vulkan
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang ninja-build cmake pkg-config python3 unzip \
+            libglfw3-dev libvulkan-dev libshaderc-dev libasound2-dev \
+            libudev-dev libusb-1.0-0-dev libx11-dev libxext-dev libxrandr-dev \
+            libxcursor-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libwayland-dev libdbus-1-dev xvfb mesa-vulkan-drivers
+
+      - name: Build the port from the disc
+        run: bash scripts/setup-linux.sh --fetch
+
+      - name: Free runner disk space
+        run: |
+          rm -rf disc/raw build/disc
+          rm -rf build/runtime/recomp/build-*/disc build/runtime/recomp/build-*/generated build/runtime/recomp/build-*/obj
+          rm -rf build/runtime/games
+          du -sh . || true
+          df -h / || true
+
+      - name: "Play test: boot headless and save screenshots"
+        run: bash scripts/smoke-linux.sh
+
+      - name: Upload play-test files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-test
+          path: smoke/
+
+      - name: Publish play-test screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view playtest >/dev/null 2>&1 || gh release create playtest \
+            --title "Play-test screenshots" \
+            --notes "Screenshots from a headless boot (Xvfb + lavapipe) of the built Linux game, taken through the runtime's control pipe." || true
+          files=(smoke/*.png smoke/run.log smoke/fps.txt)
+          [ -f smoke/route.txt ] && files+=(smoke/route.txt)
+          for attempt in 1 2 3 4 5; do
+            if gh release upload playtest "${files[@]}" --clobber; then break; fi
+            sleep 10
+          done
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: false
+          install: >-
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-lld
+            mingw-w64-clang-x86_64-binutils
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-glfw
+            mingw-w64-clang-x86_64-sdl3
+            mingw-w64-clang-x86_64-vulkan-headers
+            mingw-w64-clang-x86_64-vulkan-loader
+            mingw-w64-clang-x86_64-shaderc
+
+      - name: Cache the game disc
+        uses: actions/cache@v4
+        with:
+          path: disc/RMGE01.archive
+          key: smg-disc-rmge01
+          restore-keys: smg-disc-
+
+      - name: Build the port from the disc
+        shell: pwsh
+        env:
+          MSYS2_ROOT: C:\msys64
+        run: ./scripts/setup-windows.ps1 -Fetch
+
+      - name: Free runner disk space
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force disc\raw, build\disc, tools -ErrorAction SilentlyContinue
+          Get-ChildItem build\runtime\recomp -Directory -Filter "build-*" | ForEach-Object {
+            Remove-Item -Recurse -Force "$($_.FullName)\disc", "$($_.FullName)\generated", "$($_.FullName)\obj" -ErrorAction SilentlyContinue
+          }
+          Remove-Item -Recurse -Force build\runtime\games -ErrorAction SilentlyContinue
+
+      - name: Upload the Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: super-mario-galaxy-wii-pc-windows
+          path: play/
+          compression-level: 1
+
+      - name: Publish the Windows zip to the latest release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/release-windows.ps1
+
+  wine:
+    name: Windows build under Wine (smoke)
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: super-mario-galaxy-wii-pc-windows
+          path: win
+
+      - name: Install Wine, Xvfb and software Vulkan
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers wine64 || sudo apt-get install -y -qq xvfb mesa-vulkan-drivers wine
+
+      - name: Boot the Windows exe under Wine
+        continue-on-error: true
+        run: |
+          ls -la win | head -20
+          export WINEPREFIX=$PWD/.wine WINEDEBUG=-all
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          export WII_RECOMP_MUTE=1 WII_RECOMP_SCALE=1
+          cd win
+          timeout -k 10 150s xvfb-run -a -s "-screen 0 1280x720x24" wine wii-recomp.exe 'games\RMGE01.wrd' > "$GITHUB_WORKSPACE/wine.log" 2>&1 || true
+          cd "$GITHUB_WORKSPACE"
+          echo "--- wine log highlights:"
+          grep -aE "drive:|title |running from|vi:|panic|fatal|crash|stop:|wine:" wine.log | head -30 || true
+          echo "--- last lines:"
+          tail -n 10 wine.log || true
+
+      - name: Upload the Wine log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wine-smoke-log
+          path: wine.log
+          if-no-files-found: ignore

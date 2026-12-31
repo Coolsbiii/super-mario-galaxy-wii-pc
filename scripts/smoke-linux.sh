@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# Play test: boots the built game under Xvfb with the software Vulkan driver (lavapipe),
+# drives it on the runtime's control pipe like a person (A taps, the pointer, button
+# presses), photographs every screen, and writes the fps/frame-time report.
+# The runtime recreates its control pipe itself (unlink + mkfifo), so the writer connects
+# only after the pipe appears.
+set -uo pipefail
+
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$HERE"
+ID=$(python3 -c 'import json; print(json.load(open("game.json"))["id"])')
+[ -x "$HERE/play/wii-recomp" ] || { echo "Build play/ first (scripts/setup-linux.sh)"; exit 1; }
+
+mkdir -p smoke
+rm -f smoke/shot-*.ppm smoke/shot-*.png smoke/run.log smoke/control smoke/route.txt
+
+export DISPLAY=:99
+Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
+XVFB_PID=$!
+trap 'kill "${GAME_PID:-}" "$XVFB_PID" "${WRITER_PID:-}" 2>/dev/null || true' EXIT
+
+ICD=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1 || true)
+[ -n "$ICD" ] && export VK_ICD_FILENAMES="$ICD"
+
+export WII_RECOMP_MUTE=1
+export WII_RECOMP_SCALE=1
+# Let every picture through and show it as soon as it is drawn: on the software Vulkan
+# driver the game's 60 Hz pacing otherwise holds the whole game in slow motion.
+export WII_RECOMP_FRAMES_UNHELD=1
+export WII_RECOMP_SHOW_AT_ONCE=1
+export WII_RECOMP_FPS_LOG=1
+export WII_RECOMP_FRAME_LOG=1
+export WII_RECOMP_ACTIVITY=1
+PIPE_PATH="$HERE/smoke/control"
+export WII_RECOMP_CONTROL="$PIPE_PATH"
+
+CAP=${SMOKE_CAP:-1500}
+timeout -k 10 "${CAP}s" bash -c 'cd play && exec ./wii-recomp "games/'"$ID"'.wrd"' > smoke/run.log 2>&1 &
+GAME_PID=$!
+
+# A placeholder with a valid Dolphin-style pack name: the HD loader counts it when the
+# first texture is decoded, proving the hook is in the built runtime.
+mkdir -p play/mods/textures
+: > "play/mods/textures/tex1_128x128_0123456789abcdef_14.png"
+
+route() { echo "$(date +%s) $*" >> smoke/route.txt; }
+
+(
+  for i in $(seq 1 120); do [ -p "$PIPE_PATH" ] && break; sleep 1; done
+  exec 9>"$PIPE_PATH"
+  route "pipe open"
+  n=1
+  shot() { printf 'shot %s/smoke/shot-%02d.ppm\n' "$HERE" "$n" >&9; route "shot $n ($1)"; n=$((n + 1)); }
+  key() { echo "press $1" >&9; route "press $1"; sleep "${2:-4}"; }
+  pointer() { echo "pointer $1 $2" >&9; route "pointer $1 $2"; sleep 2; }
+
+  # 1. Boot: Wii strap notices and the title screen; every one of them takes A.
+  sleep 14
+  shot "boot"
+  for step in 1 2 3 4; do key a 6; shot "after-a-$step"; done
+
+  # 2. Title and file select take the pointer and A: sweep the pointer over a 3x3 grid,
+  #    photographing each spot, and click A in the middle of each.
+  for gy in 0.35 0.00 -0.35; do
+    for gx in -0.45 0.00 0.45; do
+      pointer "$gx" "$gy"
+      shot "grid $gx $gy"
+      key a 5
+    done
+  done
+  shot "after-grid"
+  key b 4
+
+  # 3. A new file: the slot nearest the middle, the dialog's default, and on into the
+  #    opening (the pointer sits at the middle and A confirms).
+  pointer 0.00 0.00
+  key a 6
+  shot "slot-a"
+  key a 6
+  shot "slot-aa"
+  key a 6
+  shot "slot-aaa"
+
+  # 4. The opening and the first level: A taps with pictures, and A held for a while
+  #    (in a level, A jumps).
+  for step in $(seq 1 8); do
+    sleep 12
+    shot "wait-$step"
+    echo "press a" >&9
+    route "press a (wait-$step)"
+  done
+  echo "hold a" >&9
+  route "hold a"
+  for step in $(seq 1 4); do
+    sleep 10
+    shot "held-$step"
+  done
+  echo "release a" >&9
+  route "release a"
+  sleep 6
+  shot "end"
+
+  echo "power" >&9
+  route "power"
+) &
+WRITER_PID=$!
+
+wait "$WRITER_PID" 2>/dev/null || true
+for i in $(seq 1 20); do kill -0 "$GAME_PID" 2>/dev/null || break; sleep 1; done
+kill "$GAME_PID" 2>/dev/null || true
+wait "$GAME_PID" || true
+
+echo "--- run log highlights:"
+grep -aE "drive:|title |running from|vi:|panic|fatal|crash|stop:" smoke/run.log | head -30 || true
+echo "--- last lines:"
+tail -n 8 smoke/run.log || true
+for ppm in smoke/shot-*.ppm; do
+  [ -f "$ppm" ] && python3 scripts/ppm2png.py "$ppm"
+done
+{
+  grep -a '^fps ' smoke/run.log | awk '{ v=$2+0; s+=v; n++; if (n==1 || v<min) min=v; if (v>max) max=v } END { if (n) printf "frames per second (FPS_LOG, %d s): avg %.1f, min %.1f, max %.1f\n", n, s/n, min, max; else print "fps: no FPS_LOG lines in the log" }'
+  grep -a '^frame ' smoke/run.log | awk '{ print $2+0 }' | sort -n > smoke/frame-times.txt
+  awk 'NR==1 { min=$1 } { a[NR]=$1; s+=$1 } END { if (NR) { p95=a[int(NR*0.95)]; if (p95=="") p95=a[NR]; printf "frame time (FRAME_LOG, %d frames): avg %.2f ms, p95 %.2f ms, max %.2f ms\n", NR, s/NR, p95, a[NR] } else print "frame time: no FRAME_LOG lines in the log" }' smoke/frame-times.txt
+  printf 'slow frames over 20 ms: %s\n' "$(grep -ac '^slow frame ' smoke/run.log || true)"
+  grep -a '^second ' smoke/run.log | awk '{ d=$3; s=$7; if (s > 0) r=d/s; else r=0; n++; sum+=r; if (n==1 || r>peak) peak=r } END { if (n) printf "draws per displayed frame (ACTIVITY): avg %.0f, peak %.0f\n", sum/n, peak }'
+} | tee smoke/fps.txt
+if grep -aqE "game panic|game fatal error" smoke/run.log; then
+  echo "FAIL: the game reported an error (see smoke/run.log)"
+  exit 1
+fi
+grep -q '^frames per second' smoke/fps.txt || { echo "FAIL: no fps report was written"; exit 1; }
+grep -q 'textures: 1 replacement(s) in mods/textures' smoke/run.log || { echo "FAIL: the HD texture loader was not called"; exit 1; }
+SHOTS=$(ls smoke/shot-*.png 2>/dev/null | wc -l)
+echo "Screenshots written: $SHOTS"
+[ "$SHOTS" -gt 0 ] || exit 1
