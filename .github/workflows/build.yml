@@ -78,9 +78,13 @@ jobs:
           files=(smoke/*.png smoke/run.log smoke/fps.txt smoke/route.txt smoke/xvfb.log)
           shopt -u nullglob
           [ "${#files[@]}" -gt 0 ] || exit 0
-          for attempt in 1 2 3 4 5; do
-            if gh release upload playtest "${files[@]}" --clobber; then break; fi
-            sleep 10
+          # One file at a time, each with its own retry: a single flaky upload must not
+          # leave the rest of the run's pictures or its route behind.
+          for f in "${files[@]}"; do
+            for attempt in 1 2 3; do
+              if gh release upload playtest "$f" --clobber; then break; fi
+              sleep 5
+            done
           done
 
   windows:

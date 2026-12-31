@@ -71,23 +71,49 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   shot() { printf 'shot %s/smoke/shot-%02d.ppm\n' "$HERE" "$n" >&9; route "shot $n ($1)"; n=$((n + 1)); }
   key() { echo "press $1" >&9; route "press $1"; sleep "${2:-4}"; }
   pointer() { echo "pointer $1 $2" >&9; route "pointer $1 $2"; sleep 2; }
+  # The title screen is drawn in 3D: the runtime's per-second line ("second N: D draws,
+  # C copies, S to screen") has thousands of draws a picture there. The strap notice and
+  # the menus before it are a handful.
+  title_up() {
+    awk '/^second [0-9]+: / { n=$2+0; d=$3+0; s=$7+0; if (n >= 16 && s >= 5 && d / s >= 1000) hit=1 } END { exit !hit }' smoke/run.log 2>/dev/null
+  }
+  title_recent() {
+    grep -a '^second ' smoke/run.log 2>/dev/null | tail -n 3 | awk '{ d=$3+0; s=$7+0; if (s >= 5 && d / s >= 1000) hit=1 } END { exit !hit }'
+  }
 
-  # 1. Power-on: the Wii Remote strap notice takes A, and the title screen asks for
-  #    A and B held together.
+  # 1. Power-on: the strap notice clears itself, and the title screen is the first 3D scene
+  #    the run draws (thousands of draws a picture in the runtime's per-second line). Take
+  #    the notice's picture, then wait for the title instead of guessing its time.
   sleep 12
   shot "boot"
-  key a 5
+  waited=0
+  while [ "$waited" -lt 80 ] && ! title_up; do sleep 2; waited=$((waited + 2)); done
+  route "title scene after $((12 + waited)) s"
   shot "title"
+  sleep 2
+  shot "title-2"
+
+  # 2. The title screen asks for A and B held together. Its 3D scene compiles shaders for
+  #    a couple of seconds after it first draws, so press the chord once it has settled,
+  #    and once more if the last seconds still look like the title.
+  sleep 2
   echo "hold a" >&9; echo "hold b" >&9
   route "hold a + b (title)"
   sleep 1
   echo "release a" >&9; echo "release b" >&9
-  sleep 8
+  sleep 6
   shot "after-ab-1"
-  sleep 8
+  if title_recent; then
+    sleep 2
+    echo "hold a" >&9; echo "hold b" >&9
+    route "hold a + b again (still the title)"
+    sleep 1
+    echo "release a" >&9; echo "release b" >&9
+    sleep 6
+  fi
   shot "after-ab-2"
 
-  # 2. File select: the new-file slot is to the right; A takes each dialog's default
+  # 3. File select: the new-file slot, then A takes each dialog's default
   #    ("create a new file?" Yes, the save icon).
   key right 2
   shot "file-right"
@@ -98,18 +124,19 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   key a 6
   shot "file-a-3"
   pointer 0.00 0.00
+  shot "file-pointer"
   key a 6
   shot "file-a-4"
   key a 6
   shot "file-a-5"
 
-  # 3. The prologue: A taps with a picture each, so every scene is on the record.
+  # 4. The prologue: A taps with a picture each, so every scene is on the record.
   for step in $(seq 1 14); do
     key a 9
     shot "opening-$step"
   done
 
-  # 4. In play: A jumps, the stick walks, B shoots Star Bits at the pointer and a shake spins.
+  # 5. In play: A jumps, the stick walks, B shoots Star Bits at the pointer and a shake spins.
   pointer 0.00 0.00
   echo "hold a" >&9; route "hold a (jump)"; sleep 7; shot "play-jump-1"; sleep 7; shot "play-jump-2"; echo "release a" >&9
   echo "nunchuk stick 0 1" >&9; route "nunchuk stick forward"; sleep 5; shot "play-walk-1"; sleep 5; shot "play-walk-2"; echo "nunchuk stick 0 0" >&9
@@ -118,7 +145,7 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   shot "play-starbits"
   echo "shake" >&9; route "shake (spin)"; sleep 3; shot "play-spin"
 
-  # 5. More A taps in case a dialog or a scene change is still in the way.
+  # 6. More A taps in case a dialog or a scene change is still in the way.
   for step in $(seq 1 8); do
     key a 9
     shot "more-$step"
@@ -146,7 +173,7 @@ done
   grep -a '^frame ' smoke/run.log | awk '{ print $2+0 }' | sort -n > smoke/frame-times.txt
   awk 'NR==1 { min=$1 } { a[NR]=$1; s+=$1 } END { if (NR) { p95=a[int(NR*0.95)]; if (p95=="") p95=a[NR]; printf "frame time (FRAME_LOG, %d frames): avg %.2f ms, p95 %.2f ms, max %.2f ms\n", NR, s/NR, p95, a[NR] } else print "frame time: no FRAME_LOG lines in the log" }' smoke/frame-times.txt
   printf 'slow frames over 20 ms: %s\n' "$(grep -ac '^slow frame ' smoke/run.log || true)"
-  grep -a '^second ' smoke/run.log | awk '{ d=$3; s=$7; if (s > 0) r=d/s; else r=0; n++; sum+=r; if (n==1 || r>peak) peak=r } END { if (n) printf "draws per displayed frame (ACTIVITY): avg %.0f, peak %.0f\n", sum/n, peak }'
+  grep -a '^second ' smoke/run.log | awk '{ d=$3; s=$7; if (s > 0) r=d/s; else r=0; n++; sum+=r; if (n==1 || r>peak) peak=r; if (r >= 1000) busy++ } END { if (n) printf "draws per displayed frame (ACTIVITY): avg %.0f, peak %.0f; seconds at 1000+: %d\n", sum/n, peak, busy+0 }'
 } | tee smoke/fps.txt
 if grep -aqE "game panic|game fatal error" smoke/run.log; then
   echo "FAIL: the game reported an error (see smoke/run.log)"
