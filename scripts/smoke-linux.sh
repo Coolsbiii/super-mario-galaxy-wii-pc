@@ -102,30 +102,42 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   sleep 8
   shot "after-ab-2"
 
-  # 3. File select: six planet slots, "Please choose a file." Point at slot 1 (the big
-  #    front-left planet; the hand sits at the middle of the screen for pointer 0 0) and
-  #    press A, then take the dialogs' defaults with A.
+  # 3. File select: six planet slots. Point at slot 1 (the front-left planet; the hand sits
+  #    at the middle of the screen for pointer 0 0 and reaches the planet at -0.22 0.15).
+  #    A opens "Create a game file on this planet?"; Yes is the right-hand button.
   pointer -0.22 0.15
   shot "file-slot-1"
   key a 6
-  shot "file-a-1"
   pointer 0.00 0.00
-  key a 6
-  shot "file-a-2"
-  key a 6
-  shot "file-a-3"
-  key a 6
-  shot "file-a-4"
-  key a 6
-  shot "file-a-5"
+  shot "dialog"
+  pointer 0.18 0.50
+  shot "dialog-yes"
+  key a 5
+  sleep 4
+  shot "after-yes"
 
-  # 4. The prologue: A taps with a picture each, so every scene is on the record.
+  # 4. The new file's panel: select the file, then point at "Play with this File" in the
+  #    bottom-right corner (a column of spots across the button, so a miss at one height is
+  #    caught at the next; a press off the button does nothing).
+  pointer -0.22 0.15
+  shot "file-hover"
+  key a 5
+  shot "file-panel"
+  for spot in "0.50 0.45" "0.50 0.57" "0.50 0.69" "0.50 0.81" "0.50 0.93" "0.36 0.69" "0.64 0.69"; do
+    set -- $spot
+    pointer "$1" "$2"
+    shot "play-hover-$1-$2"
+    key a 5
+    shot "play-click-$1-$2"
+  done
+
+  # 5. The prologue: A taps with a picture each, so every scene is on the record.
   for step in $(seq 1 14); do
-    key a 9
+    key a 8
     shot "opening-$step"
   done
 
-  # 5. In play: A jumps, the stick walks, B shoots Star Bits at the pointer and a shake spins.
+  # 6. In play: A jumps, the stick walks, B shoots Star Bits at the pointer and a shake spins.
   pointer 0.00 0.00
   echo "hold a" >&9; route "hold a (jump)"; sleep 7; shot "play-jump-1"; sleep 7; shot "play-jump-2"; echo "release a" >&9
   echo "nunchuk stick 0 1" >&9; route "nunchuk stick forward"; sleep 5; shot "play-walk-1"; sleep 5; shot "play-walk-2"; echo "nunchuk stick 0 0" >&9
@@ -134,7 +146,7 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   shot "play-starbits"
   echo "shake" >&9; route "shake (spin)"; sleep 3; shot "play-spin"
 
-  # 6. More A taps in case a dialog or a scene change is still in the way.
+  # 7. More A taps in case a dialog or a scene change is still in the way.
   for step in $(seq 1 8); do
     key a 9
     shot "more-$step"
