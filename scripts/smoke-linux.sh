@@ -116,25 +116,27 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   sleep 4
   shot "after-yes"
 
-  # 4. The game opens "Select an icon." with four faces (Mario, Luigi, Toad, Peach) and a
-  #    Mii button: point at Mario's (the first face, near (166, 135) of the 640x456 picture;
-  #    the hand sits at (326, 289) for pointer 0 0) and press A.
+  # 4. "Select an icon." has four faces (Mario, Luigi, Toad, Peach) and a Mii button: point
+  #    at Mario's (the first face, near (166, 135) of the 640x456 picture; the hand sits at
+  #    (326, 289) for pointer 0 0) and press A. The game asks "Do you want to use this
+  #    icon?": Yes is the right-hand button.
   pointer -0.45 -0.71
   shot "icon-hover"
   key a 5
-  sleep 4
-  shot "icon-picked"
+  pointer 0.22 0.31
+  shot "icon-yes"
+  key a 5
   sleep 4
   shot "after-icon"
 
-  # 5. The new file's panel: select the file if the game is back on the planets, then point
-  #    at "Play with this File" in the bottom-right corner (a few spots across the button;
-  #    a press off the button does nothing).
+  # 5. Back on the file select, select the new file (planet 1) and then point at "Play with
+  #    this File" in the bottom-right corner (a few spots across the button; a press off
+  #    the button does nothing).
   pointer -0.22 0.15
   shot "file-again"
   key a 5
   shot "panel"
-  for spot in "0.55 0.58" "0.45 0.64" "0.65 0.64" "0.55 0.72"; do
+  for spot in "0.35 0.55" "0.45 0.58" "0.55 0.60" "0.45 0.68" "0.55 0.70" "0.35 0.68"; do
     set -- $spot
     pointer "$1" "$2"
     shot "play-hover-$1-$2"
