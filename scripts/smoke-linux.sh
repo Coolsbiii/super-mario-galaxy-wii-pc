@@ -77,9 +77,6 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   title_up() {
     awk '/^second [0-9]+: / { n=$2+0; d=$3+0; s=$7+0; if (n >= 16 && s >= 5 && d / s >= 1000) hit=1 } END { exit !hit }' smoke/run.log 2>/dev/null
   }
-  title_recent() {
-    grep -a '^second ' smoke/run.log 2>/dev/null | tail -n 3 | awk '{ d=$3+0; s=$7+0; if (s >= 5 && d / s >= 1000) hit=1 } END { exit !hit }'
-  }
 
   # 1. Power-on: the strap notice clears itself, and the title screen is the first 3D scene
   #    the run draws (thousands of draws a picture in the runtime's per-second line). Take
@@ -94,8 +91,7 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   shot "title-2"
 
   # 2. The title screen asks for A and B held together. Its 3D scene compiles shaders for
-  #    a couple of seconds after it first draws, so press the chord once it has settled,
-  #    and once more if the last seconds still look like the title.
+  #    a couple of seconds after it first draws, so press the chord once it has settled.
   sleep 2
   echo "hold a" >&9; echo "hold b" >&9
   route "hold a + b (title)"
@@ -103,28 +99,21 @@ route() { echo "$(date +%s) $*" >> smoke/route.txt; }
   echo "release a" >&9; echo "release b" >&9
   sleep 6
   shot "after-ab-1"
-  if title_recent; then
-    sleep 2
-    echo "hold a" >&9; echo "hold b" >&9
-    route "hold a + b again (still the title)"
-    sleep 1
-    echo "release a" >&9; echo "release b" >&9
-    sleep 6
-  fi
+  sleep 8
   shot "after-ab-2"
 
-  # 3. File select: the new-file slot, then A takes each dialog's default
-  #    ("create a new file?" Yes, the save icon).
-  key right 2
-  shot "file-right"
+  # 3. File select: six planet slots, "Please choose a file." Point at slot 1 (the big
+  #    front-left planet; the hand sits at the middle of the screen for pointer 0 0) and
+  #    press A, then take the dialogs' defaults with A.
+  pointer -0.22 0.15
+  shot "file-slot-1"
   key a 6
   shot "file-a-1"
+  pointer 0.00 0.00
   key a 6
   shot "file-a-2"
   key a 6
   shot "file-a-3"
-  pointer 0.00 0.00
-  shot "file-pointer"
   key a 6
   shot "file-a-4"
   key a 6

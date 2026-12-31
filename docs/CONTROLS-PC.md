@@ -64,10 +64,12 @@ layer (`SDL 3.x is reading controllers` in the log) takes it.
 
 ## Headless play test (what CI does)
 
-`scripts/smoke-linux.sh` boots `play/wii-recomp` under Xvfb with Mesa's lavapipe, clears
-the Wii Remote strap notice with A, holds **A and B together** on the title screen (the
-title's own prompt), takes the new-file slot on the file select, taps through the
+`scripts/smoke-linux.sh` boots `play/wii-recomp` under Xvfb with Mesa's lavapipe. The Wii
+Remote strap notice clears itself; the script watches the runtime's per-second draw counts
+and waits for the title screen's 3D scene (the first screen that draws thousands of
+pictures' worth of draws), then holds **A and B together** (the title's own prompt), points
+at the first file slot on the six-planet file select and presses A, taps through the
 opening, then plays: jump (A held), walk (Nunchuk stick forward), shoot Star Bits (B with
-the pointer), spin (shake). Every gate writes `smoke/shot-NN.ppm`, converted to PNG, and
-the run writes `smoke/route.txt`, `smoke/fps.txt` and `smoke/run.log`; the `playtest`
-release carries the latest set.
+the pointer), spin (shake). Every
+gate writes `smoke/shot-NN.ppm`, converted to PNG, and the run writes `smoke/route.txt`,
+`smoke/fps.txt` and `smoke/run.log`; the `playtest` release carries the latest set.

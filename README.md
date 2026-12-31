@@ -20,6 +20,7 @@ scaled to the window).
 | `runtime-extra/` | HD texture loader compiled into the console (`hd_textures.c`/`.h`, hooked into `gx_texture.c` by `patch-runtime.py`), `stb_image.h`, and `HD-TEXTURES.md` |
 | `scripts/saves-cli.ps1`, `scripts/saves.py`, `scripts/Saves.ps1` | Save tool: lists the game's saves, makes timestamped backups in `play/save-backups/`, restores one (backing up the current save and checking the copy first), and starts from a backup or a fresh Wii-style save |
 | `scripts/release-windows.ps1` | CI: publish the Windows build to the rolling `latest` release |
+| `docs/CONTROLS-PC.md` | Every input → key/mouse → pad, the pointer, the launcher, saves, HD textures and the headless play test |
 | `.github/workflows/build.yml` | CI: sources the disc, builds Linux + Windows, smoke-tests, publishes |
 
 ## Get a build
