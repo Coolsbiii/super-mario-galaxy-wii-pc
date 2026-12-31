@@ -82,7 +82,11 @@ the left hand's stick and buttons are the Nunchuk.
 
 - Runtime pinned to upstream `Zontex/wii-recomp` main at `b4ffa87`.
 - CI sources the USA disc (`RMGE01`), builds Linux and Windows in the cloud, runs a headless
-  play test and uploads the Windows build to the `latest` release.
+  play test and uploads the Windows build to the `latest` release. The play test drives the
+  game from power-on through the title, the six-planet file select and a new save file into
+  the Star Festival grounds by Peach's Castle (in game, with the HUD), then jumps, walks,
+  shoots Star Bits and spins; CI gates on the save file being written and on in-game draw
+  activity.
 - Saves: the runtime's own layout (`play/saves/`, or `WII_RECOMP_SAVES`); a new console's
   first-start files are made by the runtime itself.
 

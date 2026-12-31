@@ -67,9 +67,16 @@ layer (`SDL 3.x is reading controllers` in the log) takes it.
 `scripts/smoke-linux.sh` boots `play/wii-recomp` under Xvfb with Mesa's lavapipe. The Wii
 Remote strap notice clears itself; the script watches the runtime's per-second draw counts
 and waits for the title screen's 3D scene (the first screen that draws thousands of
-pictures' worth of draws), then holds **A and B together** (the title's own prompt), points
-at the first file slot on the six-planet file select and presses A, taps through the
-opening, then plays: jump (A held), walk (Nunchuk stick forward), shoot Star Bits (B with
-the pointer), spin (shake). Every
-gate writes `smoke/shot-NN.ppm`, converted to PNG, and the run writes `smoke/route.txt`,
+pictures' worth of draws), then holds **A and B together** (the title's own prompt). On the
+six-planet file select it points at planet 1 and presses A, clicks Yes on "Create a game
+file on this planet?", picks Mario on "Select an icon." and clicks Yes on "Do you want to
+use this icon?", then selects the new file and clicks "Play with this File". It taps A
+through the storybook prologue pages and the opening, which lands in the **Star Festival
+grounds outside Peach's Castle** — the game's first playable area, with the HUD up. There
+it jumps (A held), walks (Nunchuk stick forward), shoots Star Bits (B with the pointer)
+and spins (shake). The CI gate fails unless the run reports no panic, writes the fps/frame
+report, calls the HD texture loader, **wrote the save file** (`GameData.bin` opened ok in
+the log) and spent **at least 20 seconds in game** (the menus draw 2,500-9,000 draws a
+displayed frame, the playable world 25,000-40,000). Every gate writes
+`smoke/shot-NN.ppm`, converted to PNG, and the run writes `smoke/route.txt`,
 `smoke/fps.txt` and `smoke/run.log`; the `playtest` release carries the latest set.

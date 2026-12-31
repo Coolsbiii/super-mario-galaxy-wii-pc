@@ -188,6 +188,7 @@ done
   awk 'NR==1 { min=$1 } { a[NR]=$1; s+=$1 } END { if (NR) { p95=a[int(NR*0.95)]; if (p95=="") p95=a[NR]; printf "frame time (FRAME_LOG, %d frames): avg %.2f ms, p95 %.2f ms, max %.2f ms\n", NR, s/NR, p95, a[NR] } else print "frame time: no FRAME_LOG lines in the log" }' smoke/frame-times.txt
   printf 'slow frames over 20 ms: %s\n' "$(grep -ac '^slow frame ' smoke/run.log || true)"
   grep -a '^second ' smoke/run.log | awk '{ d=$3; s=$7; if (s > 0) r=d/s; else r=0; n++; sum+=r; if (n==1 || r>peak) peak=r; if (r >= 1000) busy++ } END { if (n) printf "draws per displayed frame (ACTIVITY): avg %.0f, peak %.0f; seconds at 1000+: %d\n", sum/n, peak, busy+0 }'
+  grep -a '^second ' smoke/run.log | awk '{ d=$3+0; s=$7+0; if (s >= 5 && d / s >= 12000) n++ } END { printf "in-game seconds (>=12000 draws a displayed frame): %d\n", n+0 }'
 } | tee smoke/fps.txt
 if grep -aqE "game panic|game fatal error" smoke/run.log; then
   echo "FAIL: the game reported an error (see smoke/run.log)"
@@ -195,6 +196,13 @@ if grep -aqE "game panic|game fatal error" smoke/run.log; then
 fi
 grep -q '^frames per second' smoke/fps.txt || { echo "FAIL: no fps report was written"; exit 1; }
 grep -q 'textures: 1 replacement(s) in mods/textures' smoke/run.log || { echo "FAIL: the HD texture loader was not called"; exit 1; }
+# The save file on planet 1 was written by the new-file route.
+grep -aq 'ios open /title/00010000/524d4745/data/GameData.bin -> ok' smoke/run.log || { echo "FAIL: the new save file was not written (see smoke/run.log)"; exit 1; }
+# In game: the Star Festival world draws far more a picture than the menus do (the six-planet
+# file select is 2,500-9,000 draws a displayed frame, the world 25,000-40,000), so a run
+# that never left the menus fails here.
+INGAME=$(grep -a '^second ' smoke/run.log | awk '{ d=$3+0; s=$7+0; if (s >= 5 && d / s >= 12000) n++ } END { print n+0 }')
+[ "$INGAME" -ge 20 ] || { echo "FAIL: the play test never got into the game ($INGAME in-game seconds)"; exit 1; }
 SHOTS=$(ls smoke/shot-*.png 2>/dev/null | wc -l)
 echo "Screenshots written: $SHOTS"
 [ "$SHOTS" -gt 0 ] || exit 1
