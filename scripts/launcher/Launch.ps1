@@ -485,8 +485,7 @@ $moreLink.Add_LinkClicked({
   $form.PerformLayout()
 })
 
-$controlsButton = New-SoftButton 'Controls'
-$controlsButton.Add_Click({
+function New-ControlsWindow {
   $dlg = New-Object System.Windows.Forms.Form
   $dlg.Text = 'Controls'
   $dlg.StartPosition = 'CenterParent'
@@ -509,12 +508,21 @@ $controlsButton.Add_Click({
   $text.Text = ($controlsLines -join "`r`n")
   $ok = New-SoftButton 'Close'
   $ok.Location = New-Object System.Drawing.Point -ArgumentList 536, 552
-  $ok.Add_Click({ $dlg.Close() })
+  # The dialog lives in a script variable: the click handler runs outside this function's scope.
+  $script:controlsDialog = $dlg
+  $ok.Add_Click({ $script:controlsDialog.Close() })
   $dlg.Controls.Add($text)
   $dlg.Controls.Add($ok)
   $dlg.AcceptButton = $ok
   $dlg.CancelButton = $ok
+  return $dlg
+}
+
+$controlsButton = New-SoftButton 'Controls'
+$controlsButton.Add_Click({
+  $dlg = New-ControlsWindow
   [void]$dlg.ShowDialog($form)
+  $script:controlsDialog = $null
 })
 
 $left = New-Object System.Windows.Forms.FlowLayoutPanel
@@ -595,6 +603,11 @@ if ($SelfTest) {
       if ($script:saveCombo) { $notes = 'yes' }
       Write-Host ("selftest: window open, pictures={0} player boxes={1} save rows={2}" -f $pictures.Count, $script:playerBoxes.Count, $notes)
       if ($script:playerBoxes.Count -ne 4 -or $pictures.Count -lt 2) { $script:selftestError = 'selftest: controls missing' }
+      $controls = New-ControlsWindow
+      $controlsText = ''
+      foreach ($c in $controls.Controls) { if ($c -is [System.Windows.Forms.TextBox]) { $controlsText = $c.Text } }
+      if ($controlsText.Length -lt 200) { $script:selftestError = 'selftest: the Controls window is empty' }
+      $controls.Dispose()
       $adv.Visible = $true
       $moreLink.Text = 'Fewer options'
       $form.PerformLayout()
