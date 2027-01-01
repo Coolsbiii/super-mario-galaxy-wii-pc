@@ -4,7 +4,8 @@
 #   pwsh ./scripts/launcher/test-launcher.ps1
 param([string]$Out = 'build\launcher')
 $ErrorActionPreference = 'Stop'
-$here = Split-Path -Parent $PSScriptRoot
+# This file lives in scripts\launcher: the repository root is two folders up.
+$here = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $stage = Join-Path $here $Out
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
