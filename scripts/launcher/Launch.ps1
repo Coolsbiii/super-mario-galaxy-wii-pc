@@ -33,6 +33,13 @@ $SPACE = '#0c1230'; $CARD = '#161e4c'; $CARD_HI = '#22306e'; $LINE = '#3a4a9c'
 $INK = '#eef1ff'; $MUTED = '#a8b3e2'; $SUN = '#ffcc33'; $SUN_HI = '#ffdb63'; $SUN_DOWN = '#e4b224'
 function Html([string]$c) { return [System.Drawing.ColorTranslator]::FromHtml($c) }
 
+# One font builder: the four-argument constructor (name, size, style, unit) is the only
+# unambiguous Font overload in Windows PowerShell 5.1's New-Object binder.
+function New-Font([string]$family, [float]$size, [string]$style = 'Regular') {
+  $fontStyle = [System.Drawing.FontStyle]$style
+  return (New-Object System.Drawing.Font -ArgumentList ([string]$family), ([float]$size), ([System.Drawing.FontStyle]$fontStyle), ([System.Drawing.GraphicsUnit]::Point))
+}
+
 # Picture sizes the runtime accepts, friendliest name first (WII_RECOMP_SCALE).
 $pictures = @(
   @{ Label = 'High - 3x (recommended)'; Value = '3/1' },
@@ -149,9 +156,9 @@ function New-Label([string]$text, [float]$size = 10, [string]$color = $INK, [swi
   $label = New-Object System.Windows.Forms.Label
   $label.Text = $text
   $label.AutoSize = $true
-  $style = [System.Drawing.FontStyle]::Regular
-  if ($Bold) { $style = [System.Drawing.FontStyle]::Bold }
-  $label.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', $size, $style
+  $style = 'Regular'
+  if ($Bold) { $style = 'Bold' }
+  $label.Font = New-Font 'Segoe UI' $size $style
   $label.ForeColor = Html $color
   $label.BackColor = [System.Drawing.Color]::Transparent
   return $label
@@ -170,7 +177,7 @@ function New-SoftButton([string]$text) {
   $b.FlatAppearance.MouseDownBackColor = Html $LINE
   $b.BackColor = Html $CARD
   $b.ForeColor = Html $INK
-  $b.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10
+  $b.Font = New-Font 'Segoe UI' 10
   $b.Cursor = [System.Windows.Forms.Cursors]::Hand
   $b.Padding = New-Object System.Windows.Forms.Padding -ArgumentList 8, 4, 8, 4
   return $b
@@ -181,7 +188,7 @@ function New-Choice([int]$width = 250) {
   $box.DropDownStyle = 'DropDownList'
   $box.FlatStyle = 'Flat'
   $box.Width = $width
-  $box.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10
+  $box.Font = New-Font 'Segoe UI' 10
   $box.BackColor = Html '#0e1538'
   $box.ForeColor = Html $INK
   return $box
@@ -204,7 +211,7 @@ function New-Check([string]$text, [bool]$checked) {
   $c.FlatStyle = 'Flat'
   $c.ForeColor = Html $INK
   $c.BackColor = [System.Drawing.Color]::Transparent
-  $c.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10.5
+  $c.Font = New-Font 'Segoe UI' 10.5
   $c.Cursor = [System.Windows.Forms.Cursors]::Hand
   $c.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 0, 28, 0
   return $c
@@ -267,7 +274,7 @@ $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 $form.ShowIcon = $false
 $form.BackColor = Html $SPACE
-$form.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10
+$form.Font = New-Font 'Segoe UI' 10
 
 $root = New-Object System.Windows.Forms.TableLayoutPanel
 $root.ColumnCount = 1
@@ -302,8 +309,8 @@ $header.Add_Paint({
   foreach ($p in $stars) { $g.FillEllipse($star, [int]($w * $p[0]), [int]($h * $p[1]), $p[2], $p[2]) }
   $g.FillEllipse($gold, [int]($w * 0.70), [int]($h * 0.42), 6, 6)
   $g.FillEllipse($gold, [int]($w * 0.62), [int]($h * 0.68), 4, 4)
-  $titleFont = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 25, [System.Drawing.FontStyle]::Bold
-  $subFont = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10.5
+  $titleFont = New-Font 'Segoe UI' 25 'Bold'
+  $subFont = New-Font 'Segoe UI' 10.5
   [System.Windows.Forms.TextRenderer]::DrawText($g, 'SUPER MARIO GALAXY', $titleFont, (New-Object System.Drawing.Point -ArgumentList 28, 24), [System.Drawing.Color]::FromArgb(255, 207, 64))
   [System.Windows.Forms.TextRenderer]::DrawText($g, 'Native PC port  -  Wii  -  RMGE01  -  60 Hz', $subFont, (New-Object System.Drawing.Point -ArgumentList 31, 80), [System.Drawing.Color]::FromArgb(198, 210, 255))
   $sky.Dispose(); $planet.Dispose(); $ring.Dispose(); $star.Dispose(); $gold.Dispose(); $titleFont.Dispose(); $subFont.Dispose()
@@ -324,7 +331,7 @@ $playButton.FlatAppearance.MouseOverBackColor = Html $SUN_HI
 $playButton.FlatAppearance.MouseDownBackColor = Html $SUN_DOWN
 $playButton.BackColor = Html $SUN
 $playButton.ForeColor = Html '#1a1300'
-$playButton.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 18, [System.Drawing.FontStyle]::Bold
+$playButton.Font = New-Font 'Segoe UI' 18 'Bold'
 $playButton.Cursor = [System.Windows.Forms.Cursors]::Hand
 [void]$root.Controls.Add($playButton, 0, 1)
 
@@ -475,7 +482,7 @@ $footer.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 24, 14, 2
 $moreLink = New-Object System.Windows.Forms.LinkLabel
 $moreLink.Text = 'More options'
 $moreLink.AutoSize = $true
-$moreLink.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10
+$moreLink.Font = New-Font 'Segoe UI' 10
 $moreLink.LinkColor = Html '#9fc3ff'
 $moreLink.ActiveLinkColor = Html $SUN
 $moreLink.VisitedLinkColor = Html '#9fc3ff'
@@ -504,7 +511,7 @@ function New-ControlsWindow {
   $text.BorderStyle = 'None'
   $text.BackColor = Html $CARD
   $text.ForeColor = Html $INK
-  $text.Font = New-Object System.Drawing.Font -ArgumentList 'Consolas', 10
+  $text.Font = New-Font 'Consolas' 10
   $text.ScrollBars = 'Vertical'
   $text.Location = New-Object System.Drawing.Point -ArgumentList 16, 16
   $text.Size = New-Object System.Drawing.Size -ArgumentList 608, 520
