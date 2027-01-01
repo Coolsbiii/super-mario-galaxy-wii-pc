@@ -152,5 +152,5 @@ Copy-Item "$here\runtime-extra\HD-TEXTURES.md" "$play\HD-TEXTURES.txt" -Force
 
 Write-Host ""
 Write-Host "Done. Start the game with $play\Play.bat (the launcher opens, press Play)."
-Write-Host "Settings (picture quality, full screen, sound, controllers, saves): the launcher's More options and Controls buttons."
+Write-Host "Settings live in the launcher's four pages on the left: Play (picture, full screen, sound), Controllers (pads, pointer), Controls (keyboard and mouse bindings), Saves."
 Write-Host "Controls are written to play\controllers.ini on the first start (Enter = A, mouse = pointer)."
