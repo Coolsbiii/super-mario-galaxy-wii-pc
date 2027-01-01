@@ -142,11 +142,11 @@ if ($SelfTest) {
   if ((Get-BindingChipText $loaded.keys['a']) -ne 'E, Enter') { throw 'default keys wrong' }
   foreach ($control in $script:AllControls) {
     foreach ($token in ($script:DefaultKeys[$control] -split ',')) {
-      if (-not (Test-KeyName ($token.Trim()))) { throw "default key not valid: $token" }
+      if (-not (Test-KeyName ($token.Trim()))) { throw "default key not valid: $token (valid key names known: $($script:ValidKeys.Count))" }
     }
   }
+  Write-Host ("selftest: controllers roundtrip ok ({0} valid key names)" -f $script:ValidKeys.Count)
   Remove-Item -LiteralPath $tmpCtl -Force -ErrorAction SilentlyContinue
-  Write-Host 'selftest: controllers roundtrip ok'
 
   # WinForms key codes to the runtime's key names.
   $mapChecks = @(

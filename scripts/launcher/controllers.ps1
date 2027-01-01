@@ -50,8 +50,8 @@ $script:DefaultKeys = @{
 
 # Key names the runtime's key_named() accepts (recomp/runtime/controllers.c).
 $script:ValidKeys = New-Object 'System.Collections.Generic.HashSet[string]'
-foreach ($ch in [char]'a'..[char]'z') { [void]$script:ValidKeys.Add([string]$ch) }
-foreach ($ch in [char]'0'..[char]'9') { [void]$script:ValidKeys.Add([string]$ch) }
+for ($code = 97; $code -le 122; $code++) { [void]$script:ValidKeys.Add([string][char]$code) }   # a to z
+for ($code = 48; $code -le 57; $code++) { [void]$script:ValidKeys.Add([string][char]$code) }    # 0 to 9
 for ($i = 1; $i -le 12; $i++) { [void]$script:ValidKeys.Add("f$i") }
 foreach ($name in @('up', 'down', 'left', 'right', 'enter', 'backspace', 'space', 'tab', 'escape', 'minus', 'equal',
     'comma', 'period', 'slash', 'semicolon', 'apostrophe', 'left_bracket', 'right_bracket', 'backslash', 'grave',
