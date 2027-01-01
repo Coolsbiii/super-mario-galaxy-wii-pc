@@ -69,8 +69,11 @@ Write-Host ("Single zip: {0}" -f $single)
 Remove-Item $starter -Force -ErrorAction SilentlyContinue
 
 & gh release view $tag *> $null
+$notes = "Rolling native port builds made in CI from the USA disc (RMGE01). The archives contain the game's data, prepared for your own use. Windows: extract the zip (for the split .zip.001/.002 volumes open .001 with 7-Zip or WinRAR), then double-click Play Super Mario Galaxy.bat in the extracted folder: the launcher opens - press PLAY. Play-test screenshots and the launcher picture are on the playtest release."
 if ($LASTEXITCODE) {
-  & gh release create $tag --title "Latest build" --notes "Rolling native port builds made in CI from the USA disc (RMGE01). The archives contain the game's data, prepared for your own use. Windows: extract the zip (for the split .zip.001/.002 volumes open .001 with 7-Zip or WinRAR), then double-click Play Super Mario Galaxy.bat in the extracted folder: the launcher opens - press PLAY. Play-test screenshots and the launcher picture are on the playtest release."
+  & gh release create $tag --title "Latest build" --notes $notes
+} else {
+  & gh release edit $tag --title "Latest build" --notes $notes
 }
 $files = @(Get-ChildItem dist | ForEach-Object { $_.Name })
 # Bare file names from inside dist: absolute Windows paths (D:\...) tripped gh's CLI
