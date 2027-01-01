@@ -595,31 +595,38 @@ if ($SelfTest) {
   $timer = New-Object System.Windows.Forms.Timer
   $timer.Interval = 600
   $timer.Add_Tick({
-    $script:selftestTicks += 1
-    if ($script:selftestTicks -eq 1) {
-      $script:selftestCollapsed = $form.Height
-      if ($Shot) { Save-Shot $Shot }
-      $notes = 'no'
-      if ($script:saveCombo) { $notes = 'yes' }
-      Write-Host ("selftest: window open, pictures={0} player boxes={1} save rows={2}" -f $pictures.Count, $script:playerBoxes.Count, $notes)
-      if ($script:playerBoxes.Count -ne 4 -or $pictures.Count -lt 2) { $script:selftestError = 'selftest: controls missing' }
-      $controls = New-ControlsWindow
-      $controlsText = ''
-      foreach ($c in $controls.Controls) { if ($c -is [System.Windows.Forms.TextBox]) { $controlsText = $c.Text } }
-      if ($controlsText.Length -lt 200) { $script:selftestError = 'selftest: the Controls window is empty' }
-      $controls.Dispose()
-      $adv.Visible = $true
-      $moreLink.Text = 'Fewer options'
-      $form.PerformLayout()
-    } elseif ($script:selftestTicks -eq 2) {
-      $expanded = $form.Height
-      if ($script:selftestError -eq '' -and $expanded -le $script:selftestCollapsed) {
-        $script:selftestError = ("selftest: More options did not grow the window ({0} -> {1})" -f $script:selftestCollapsed, $expanded)
+    try {
+      $script:selftestTicks += 1
+      if ($script:selftestTicks -eq 1) {
+        $script:selftestCollapsed = $form.Height
+        if ($Shot) { Save-Shot $Shot }
+        $notes = 'no'
+        if ($script:saveCombo) { $notes = 'yes' }
+        Write-Host ("selftest: window open, pictures={0} player boxes={1} save rows={2}" -f $pictures.Count, $script:playerBoxes.Count, $notes)
+        if ($script:playerBoxes.Count -ne 4 -or $pictures.Count -lt 2) { $script:selftestError = 'selftest: controls missing' }
+        $controls = New-ControlsWindow
+        $controlsText = ''
+        foreach ($c in $controls.Controls) { if ($c -is [System.Windows.Forms.TextBox]) { $controlsText = $c.Text } }
+        if ($controlsText.Length -lt 200) { $script:selftestError = 'selftest: the Controls window is empty' }
+        $controls.Dispose()
+        $adv.Visible = $true
+        $moreLink.Text = 'Fewer options'
+        $form.PerformLayout()
+      } elseif ($script:selftestTicks -eq 2) {
+        $expanded = $form.Height
+        if ($script:selftestError -eq '' -and $expanded -le $script:selftestCollapsed) {
+          $script:selftestError = ("selftest: More options did not grow the window ({0} -> {1})" -f $script:selftestCollapsed, $expanded)
+        }
+        if ($ShotMore) { Save-Shot $ShotMore }
+        Write-Host ("selftest: window grew {0} -> {1}" -f $script:selftestCollapsed, $expanded)
+        $timer.Stop()
+        $form.Close()
       }
-      if ($ShotMore) { Save-Shot $ShotMore }
-      Write-Host ("selftest: window grew {0} -> {1}" -f $script:selftestCollapsed, $expanded)
-      $timer.Stop()
-      $form.Close()
+    } catch {
+      # Never hang a headless run: record the failure and close.
+      $script:selftestError = "selftest: $($_.Exception.Message)"
+      try { $timer.Stop() } catch { }
+      try { $form.Close() } catch { }
     }
   })
   $timer.Start()

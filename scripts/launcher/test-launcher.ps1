@@ -19,8 +19,19 @@ $png = Join-Path $stage 'launcher.png'
 $pngMore = Join-Path $stage 'launcher-more.png'
 $log = Join-Path $stage 'selftest.log'
 
-$lines = & $ps -NoProfile -ExecutionPolicy Bypass -File $launcher -SelfTest -Shot $png -ShotMore $pngMore 2>&1
-$code = $LASTEXITCODE
+$outFile = Join-Path $stage 'selftest.out'
+$errFile = Join-Path $stage 'selftest.err'
+$proc = Start-Process -FilePath $ps -NoNewWindow -PassThru `
+  -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$launcher`"", '-SelfTest', '-Shot', "`"$png`"", '-ShotMore', "`"$pngMore`"") `
+  -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+if (-not $proc.WaitForExit(120000)) {
+  try { $proc.Kill() } catch { }
+  throw 'launcher -SelfTest timed out after 120 s'
+}
+$code = $proc.ExitCode
+$lines = @()
+if (Test-Path $outFile) { $lines += Get-Content $outFile }
+if (Test-Path $errFile) { $lines += Get-Content $errFile }
 $lines | ForEach-Object { Write-Host $_ }
 $lines | Set-Content $log
 if ($code) { throw "launcher -SelfTest exited with code $code" }
