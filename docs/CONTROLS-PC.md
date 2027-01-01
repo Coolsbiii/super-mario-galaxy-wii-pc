@@ -51,11 +51,12 @@ layer (`SDL 3.x is reading controllers` in the log) takes it.
 
 ## Launcher and saves
 
-- `play\Play.bat` and `play\Launch.bat` (Windows) open the launcher window: a big PLAY
-  button (Enter plays too), picture quality (High 3x / Sharpest 4x / Medium 2.5x / Low 2x /
-  Wii original), start full screen, sound, and under "More options" each controller and
-  the save rows (back up now, restore, start from a backup or a fresh Wii save). `Controls`
-  shows this list. Choices are kept in `play/launcher.ini`.
+- `Play Super Mario Galaxy.bat` at the top of the extracted zip (Windows) opens the launcher
+  window (`play\Play.bat` and `play\Launch.bat` do the same): a big PLAY button (Enter plays
+  too), picture quality (High 3x / Sharpest 4x / Medium 2.5x / Low 2x / Wii original), start
+  full screen, sound, and under "More options" each controller and the save rows (back up
+  now, restore, start from a backup or a fresh Wii save). `Controls` shows this list. Choices
+  are kept in `play/launcher.ini`.
 - `play\Play (debug).bat` starts the game directly and prints to the window, for logs.
 - Saves live under `play/saves/` (Wii paths inside, e.g. `/title/00010000/524d4745/data/`).
   `play\Saves.ps1` and `play/saves-cli.ps1` list, back up and restore them.

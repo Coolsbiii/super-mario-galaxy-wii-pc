@@ -17,10 +17,20 @@ $assetLimit = 2GB   # GitHub's per-file release asset ceiling
 New-Item -ItemType Directory -Force dist | Out-Null
 Remove-Item dist\* -Force -ErrorAction SilentlyContinue
 
+# The one file to double-click at the top of the extracted zip: it opens the launcher
+# inside play\, so nobody has to dig through the folder to find Play.bat.
+$starter = "Play Super Mario Galaxy.bat"
+$starterText = @"
+@echo off
+rem Double-click this to play Super Mario Galaxy (opens the launcher).
+call "%~dp0play\Play.bat" %*
+"@
+Set-Content $starter $starterText -Encoding ASCII
+
 $single = $false
 $sevenZip = "C:\Program Files\7-Zip\7z.exe"
 if (Test-Path $sevenZip) {
-  & $sevenZip a -tzip -m0=LZMA -mx=9 -mmt=on $zip ".\play\*" | Out-Null
+  & $sevenZip a -tzip -m0=LZMA -mx=9 -mmt=on $zip $starter ".\play\*" | Out-Null
   if ($LASTEXITCODE -eq 0 -and (Test-Path $zip) -and ((Get-Item $zip).Length -lt $assetLimit)) {
     $single = $true
   } else {
@@ -29,7 +39,7 @@ if (Test-Path $sevenZip) {
 }
 if (-not $single) {
   # Fallback: plain zip (bsdtar), split over 1.9 GB into .001/.002 volumes.
-  & tar.exe -a -cf $zip play
+  & tar.exe -a -cf $zip $starter play
   if ($LASTEXITCODE) { throw "tar failed" }
   $size = (Get-Item $zip).Length
   if ($size -gt $assetLimit) {
@@ -56,10 +66,11 @@ if (-not $single) {
 }
 Get-ChildItem dist | Format-Table Name, Length
 Write-Host ("Single zip: {0}" -f $single)
+Remove-Item $starter -Force -ErrorAction SilentlyContinue
 
 & gh release view $tag *> $null
 if ($LASTEXITCODE) {
-  & gh release create $tag --title "Latest build" --notes "Rolling native port builds made in CI from the USA disc (RMGE01). The archives contain the game's data, prepared for your own use. Windows: extract the zip (for the split .zip.001/.002 volumes open .001 with 7-Zip or WinRAR), then double-click play\Play.bat: the launcher opens - press PLAY. Play-test screenshots and the launcher picture are on the playtest release."
+  & gh release create $tag --title "Latest build" --notes "Rolling native port builds made in CI from the USA disc (RMGE01). The archives contain the game's data, prepared for your own use. Windows: extract the zip (for the split .zip.001/.002 volumes open .001 with 7-Zip or WinRAR), then double-click Play Super Mario Galaxy.bat in the extracted folder: the launcher opens - press PLAY. Play-test screenshots and the launcher picture are on the playtest release."
 }
 $files = @(Get-ChildItem dist | ForEach-Object { $_.Name })
 # Bare file names from inside dist: absolute Windows paths (D:\...) tripped gh's CLI

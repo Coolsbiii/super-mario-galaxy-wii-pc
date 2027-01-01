@@ -7,6 +7,20 @@ so there is no emulator and no interpreter at run time.
 Sourced disc: **RMGE01 — USA (NTSC-U), 60 Hz**, built at **3× Wii resolution** (1920×1440,
 scaled to the window).
 
+## Play it now (Windows)
+
+1. Open the [`latest` release](../../releases/tag/latest) and download what is there:
+   `super-mario-galaxy-wii-pc-windows.zip`, or the two parts
+   `super-mario-galaxy-wii-pc-windows.zip.001` and `.002` when the zip is split.
+2. Extract it. For the `.001`/`.002` parts, open `.001` with 7-Zip or WinRAR and extract;
+   you get a `play` folder.
+3. Double-click `Play Super Mario Galaxy.bat` in the extracted folder (it opens the
+   launcher inside `play`): press **PLAY** (or Enter). `play\Play.bat` does the same.
+
+Pressing Enter plays straight away; the mouse is the pointer in the game, left click is
+A and right click shoots Star Bits (`Q` spins). Everything else is in
+[docs/CONTROLS-PC.md](docs/CONTROLS-PC.md).
+
 ## What's in here
 
 | Path | What it is |
@@ -28,8 +42,9 @@ scaled to the window).
 The [`latest` release](../../releases/tag/latest) holds the Windows build as
 `super-mario-galaxy-wii-pc-windows.zip` — a single zip when it fits GitHub's 2 GiB asset
 limit, otherwise the split volumes `super-mario-galaxy-wii-pc-windows.zip.001` and `.002`
-(open `.001` with 7-Zip or WinRAR and extract). Then double-click `play\Play.bat`: the
-launcher opens, press **PLAY**. It is built by the Actions workflow on every push. The
+(open `.001` with 7-Zip or WinRAR and extract). Then double-click `Play Super Mario Galaxy.bat`
+in the extracted folder (inside it, `play\Play.bat` does the same): the launcher opens, press
+**PLAY**. It is built by the Actions workflow on every push. The
 [`playtest` release](../../releases/tag/playtest) holds screenshots of the launcher and of
 the headless Linux play test.
 
