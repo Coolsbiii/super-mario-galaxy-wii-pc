@@ -566,8 +566,18 @@ function Save-Shot([string]$path) {
   $dir = Split-Path -Parent $path
   if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
   $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+  if ($SelfTest) {
+    # A black or blank capture means the window did not draw: count the colours on a coarse grid.
+    $seen = New-Object System.Collections.Generic.HashSet[int]
+    for ($y = 0; $y -lt $bmp.Height; $y += 17) {
+      for ($x = 0; $x -lt $bmp.Width; $x += 19) { [void]$seen.Add($bmp.GetPixel($x, $y).ToArgb()) }
+    }
+    Write-Host ("shot: {0} ({1}x{2}, {3} colours)" -f $path, $bmp.Width, $bmp.Height, $seen.Count)
+    if ($seen.Count -lt 4) { $script:selftestError = "selftest: $path looks blank ($($seen.Count) colours)" }
+  } else {
+    Write-Host "shot: $path"
+  }
   $bmp.Dispose()
-  Write-Host "shot: $path"
 }
 
 if ($SelfTest) {

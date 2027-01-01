@@ -28,7 +28,7 @@ if (-not ($lines -match 'selftest: ok')) { throw 'launcher -SelfTest did not say
 foreach ($file in @($png, $pngMore)) {
   if (-not (Test-Path $file)) { throw "no picture at $file" }
   $length = (Get-Item $file).Length
-  if ($length -lt 5000) { throw "picture too small: $file ($length bytes)" }
+  if ($length -lt 3000) { throw "picture too small: $file ($length bytes)" }
 }
 
 # The shipped starters must open the launcher.
