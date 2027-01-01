@@ -470,8 +470,8 @@ $pagePlay.Controls.Add($quickCard)
 $qualityLabel = New-Label 'Picture quality' 9 $INK
 $qualityLabel.Location = New-Object System.Drawing.Point -ArgumentList 18, 56
 $quickCard.Controls.Add($qualityLabel)
-$pictureBox = New-Choice 232
-$pictureBox.Location = New-Object System.Drawing.Point -ArgumentList 154, 50
+$pictureBox = New-Choice 240
+$pictureBox.Location = New-Object System.Drawing.Point -ArgumentList 146, 50
 Fill-Combo $pictureBox $pictures $settings.picture
 $quickCard.Controls.Add($pictureBox)
 $fullscreenBox = New-Check 'Start full screen' ($settings.fullscreen -eq 'yes')
@@ -726,8 +726,8 @@ $keysHint.Location = New-Object System.Drawing.Point -ArgumentList 16, 41
 $keysCard.Controls.Add($keysHint)
 $resetButton = New-SoftButton 'Reset defaults' 110
 $resetButton.AutoSize = $false
-$resetButton.Size = New-Object System.Drawing.Size -ArgumentList 108, 30
-$resetButton.Location = New-Object System.Drawing.Point -ArgumentList 384, 8
+$resetButton.Size = New-Object System.Drawing.Size -ArgumentList 122, 30
+$resetButton.Location = New-Object System.Drawing.Point -ArgumentList 370, 8
 $keysCard.Controls.Add($resetButton)
 $resetButton.Add_Click({
   param($sender, $e)
