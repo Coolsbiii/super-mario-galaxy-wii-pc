@@ -434,11 +434,11 @@ $footerHint.Location = New-Object System.Drawing.Point -ArgumentList 4, 38
 $footer.Controls.Add($footerHint)
 
 $playButton = New-AccentButton 'PLAY' 210 52 16
-$playButton.Location = New-Object System.Drawing.Point -ArgumentList 930 - 210 - 20, 19
+$playButton.Location = New-Object System.Drawing.Point -ArgumentList 700, 19
 $footer.Controls.Add($playButton)
 
 $closeButton = New-SoftButton 'Close' 108
-$closeButton.Location = New-Object System.Drawing.Point -ArgumentList 930 - 210 - 20 - 118, 28
+$closeButton.Location = New-Object System.Drawing.Point -ArgumentList 582, 28
 $footer.Controls.Add($closeButton)
 
 # Page host: the four pages stacked in the same rectangle.
@@ -564,7 +564,7 @@ $pageControllers = $script:Pages['controllers']
 $padsCard = New-Card 0 0 930 168 'Connected controllers'
 $pageControllers.Controls.Add($padsCard)
 $refreshButton = New-SoftButton 'Refresh' 96
-$refreshButton.Location = New-Object System.Drawing.Point -ArgumentList 930 - 20 - 100, 12
+$refreshButton.Location = New-Object System.Drawing.Point -ArgumentList 810, 12
 $padsCard.Controls.Add($refreshButton)
 $refreshButton.Add_Click({
   param($sender, $e)
@@ -718,7 +718,7 @@ $keysHint = New-Label 'Click a binding, then press the key you want. Esc cancels
 $keysHint.Location = New-Object System.Drawing.Point -ArgumentList 20, 40
 $keysCard.Controls.Add($keysHint)
 $resetButton = New-SoftButton 'Reset defaults' 110
-$resetButton.Location = New-Object System.Drawing.Point -ArgumentList 574 - 20 - 116, 8
+$resetButton.Location = New-Object System.Drawing.Point -ArgumentList 438, 8
 $keysCard.Controls.Add($resetButton)
 $resetButton.Add_Click({
   param($sender, $e)
