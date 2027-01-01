@@ -16,7 +16,7 @@ scaled to the window).
 | `scripts/setup-windows.ps1` | Same on Windows |
 | `scripts/patch-runtime.py` | Fixes the pinned runtime predates (2 GB `.wrd` on Windows, resting-pad pointer, scrubbed-WBFS extraction, HD texture hook) |
 | `scripts/smoke-linux.sh` | CI play test: boots the built game under Xvfb + lavapipe, drives it through the control pipe and takes screenshots; writes the fps/frame-time report to `smoke/fps.txt` |
-| `scripts/launcher/` | Launcher: a settings screen (picture size, full screen, sound, each remote's attachment) plus Save data rows (back up now, start from a backup, start from a fresh Wii save), copied into `play/` by the setup scripts |
+| `scripts/launcher/` | Launcher: a window with a big PLAY button, picture quality, start full screen, sound, and under "More options" each controller and the save rows (back up now, start from a backup or a fresh save); `Controls` shows the keys. Copied into `play/` by the setup scripts; `test-launcher.ps1` checks it in CI |
 | `runtime-extra/` | HD texture loader compiled into the console (`hd_textures.c`/`.h`, hooked into `gx_texture.c` by `patch-runtime.py`), `stb_image.h`, and `HD-TEXTURES.md` |
 | `scripts/saves-cli.ps1`, `scripts/saves.py`, `scripts/Saves.ps1` | Save tool: lists the game's saves, makes timestamped backups in `play/save-backups/`, restores one (backing up the current save and checking the copy first), and starts from a backup or a fresh Wii-style save |
 | `scripts/release-windows.ps1` | CI: publish the Windows build to the rolling `latest` release |
@@ -26,11 +26,12 @@ scaled to the window).
 ## Get a build
 
 The [`latest` release](../../releases/tag/latest) holds the Windows build as
-`super-mario-galaxy-wii-pc-windows.zip` — a single LZMA zip when it fits GitHub's 2 GiB
-asset limit, otherwise the split plain-zip volumes `super-mario-galaxy-wii-pc-windows.zip.001`
-and `.002` (open `.001` with 7-Zip or WinRAR, extract, run `play\Play.bat`). It is built by
-the Actions workflow on every push. The [`playtest` release](../../releases/tag/playtest)
-holds screenshots and the fps report from the headless Linux play test.
+`super-mario-galaxy-wii-pc-windows.zip` — a single zip when it fits GitHub's 2 GiB asset
+limit, otherwise the split volumes `super-mario-galaxy-wii-pc-windows.zip.001` and `.002`
+(open `.001` with 7-Zip or WinRAR and extract). Then double-click `play\Play.bat`: the
+launcher opens, press **PLAY**. It is built by the Actions workflow on every push. The
+[`playtest` release](../../releases/tag/playtest) holds screenshots of the launcher and of
+the headless Linux play test.
 
 **Build it yourself from your own disc:**
 
@@ -51,11 +52,12 @@ Leave the disc path off / pass `-Fetch` to download the USA disc named in `game.
 
 ## Launcher
 
-`play\Launch.bat` (Windows) or `play/launch.sh` (Linux) opens the settings first, then
-starts the game with them: picture size (3x / 2.5x / 2x / Wii native / 4x), start full
-screen, sound on/off, each remote's attachment (none, Nunchuk, Classic Controller), and
-save data (list, back up, restore, start from a backup or a fresh Wii save). The choices
-are saved in `play/launcher.ini` beside the build; delete that file for the defaults.
+`play\Play.bat` (Windows, also `Launch.bat`) opens the launcher window: a big **PLAY**
+button (Enter also plays), picture quality, start full screen, sound, and behind the
+"More options" link the controllers (Nunchuk by default) and save data (list, back up,
+restore, start fresh). `Controls` lists every key and pad button. The choices are saved
+in `play/launcher.ini` beside the build; delete that file for the defaults. On Linux,
+`play/launch.sh` is the same menu in the terminal.
 
 ## Keyboard controls
 

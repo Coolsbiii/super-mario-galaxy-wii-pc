@@ -1,11 +1,23 @@
-# Super Mario Galaxy launcher: a small settings window, then the game with those settings.
+# Super Mario Galaxy launcher: a friendly window with a big Play button and the few settings
+# anyone needs, then the game with those settings. Play.bat and Launch.bat open it.
+#
 # The settings are kept in launcher.ini beside this script; the controller attachments are
 # written into controllers.ini, so nothing is hand-edited. The defaults are what the port
 # does without a launcher: 3x (how the build was made), windowed, sound on, a Nunchuk on
 # every remote.
+#
+#   -SelfTest        build the window, check it, close (no game starts)
+#   -Shot FILE       with -SelfTest: save a picture of the window here
+#   -ShotMore FILE   with -SelfTest: save a picture with "More options" open here
+param(
+  [switch]$SelfTest,
+  [string]$Shot = '',
+  [string]$ShotMore = ''
+)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
 
 $play = $PSScriptRoot
 $configPath = Join-Path $play 'launcher.ini'
@@ -16,16 +28,25 @@ $controllersPath = Join-Path $play 'controllers.ini'
 $savesScript = Join-Path $play 'Saves.ps1'
 if (Test-Path -LiteralPath $savesScript) { . $savesScript }
 
-# A scale the runtime accepts, from 1 (the Wii's own) to 4, or a fraction such as 5/2
-# (gx_draw.c's WII_RECOMP_SCALE).
+# A night-sky window with Mario-yellow accents. Every text pair is at least 4.5:1.
+$SPACE = '#0c1230'; $CARD = '#161e4c'; $CARD_HI = '#22306e'; $LINE = '#3a4a9c'
+$INK = '#eef1ff'; $MUTED = '#a8b3e2'; $SUN = '#ffcc33'; $SUN_HI = '#ffdb63'; $SUN_DOWN = '#e4b224'
+function Html([string]$c) { return [System.Drawing.ColorTranslator]::FromHtml($c) }
+
+# Picture sizes the runtime accepts, friendliest name first (WII_RECOMP_SCALE).
 $pictures = @(
-  @{ Label = 'Wii native (1x)'; Value = '1' },
-  @{ Label = '2x'; Value = '2' },
-  @{ Label = '2.5x'; Value = '5/2' },
-  @{ Label = '3x (as built)'; Value = '3/1' },
-  @{ Label = '4x (sharpest)'; Value = '4' }
+  @{ Label = 'High - 3x (recommended)'; Value = '3/1' },
+  @{ Label = 'Sharpest - 4x'; Value = '4' },
+  @{ Label = 'Medium - 2.5x'; Value = '5/2' },
+  @{ Label = 'Low - 2x'; Value = '2' },
+  @{ Label = 'Wii original - 1x'; Value = '1' }
 )
-$attachments = @('none', 'nunchuk', 'classic')
+# Each remote's attachment (controllers.ini attachment = ...).
+$attachmentOptions = @(
+  @{ Label = 'Wii Remote + Nunchuk'; Value = 'nunchuk' },
+  @{ Label = 'Wii Remote only'; Value = 'none' },
+  @{ Label = 'Classic Controller'; Value = 'classic' }
+)
 
 $settings = @{
   picture = '3/1'
@@ -50,10 +71,10 @@ function Read-Config {
       'picture'    { if ($pictures.Value -contains $value) { $settings.picture = $value } }
       'fullscreen' { if ($value -in 'yes', 'no') { $settings.fullscreen = $value } }
       'sound'      { if ($value -in 'yes', 'no') { $settings.sound = $value } }
-      'player1'    { if ($attachments -contains $value) { $settings.player1 = $value } }
-      'player2'    { if ($attachments -contains $value) { $settings.player2 = $value } }
-      'player3'    { if ($attachments -contains $value) { $settings.player3 = $value } }
-      'player4'    { if ($attachments -contains $value) { $settings.player4 = $value } }
+      'player1'    { if ($attachmentOptions.Value -contains $value) { $settings.player1 = $value } }
+      'player2'    { if ($attachmentOptions.Value -contains $value) { $settings.player2 = $value } }
+      'player3'    { if ($attachmentOptions.Value -contains $value) { $settings.player3 = $value } }
+      'player4'    { if ($attachmentOptions.Value -contains $value) { $settings.player4 = $value } }
     }
   }
 }
@@ -106,9 +127,9 @@ function Apply-Controllers {
 
 function Start-Game {
   $exe = Join-Path $play 'wii-recomp.exe'
-  if (-not (Test-Path $exe)) { throw "wii-recomp.exe isn't here. Run scripts\setup-windows.ps1 -Fetch first." }
+  if (-not (Test-Path $exe)) { throw "The game isn't built yet: wii-recomp.exe is missing from this folder." }
   $game = Get-ChildItem (Join-Path $play 'games') -Filter '*.wrd' -ErrorAction SilentlyContinue | Select-Object -First 1
-  if (-not $game) { throw 'No game image in games\. Run scripts\setup-windows.ps1 -Fetch first.' }
+  if (-not $game) { throw "The game data is missing: there is no .wrd file in the games folder." }
 
   # The runtime's switches: WII_RECOMP_SCALE picks the picture's size, WII_RECOMP_FULLSCREEN
   # any value but 0 starts full screen, and WII_RECOMP_MUTE is read as "set at all" -- so
@@ -122,6 +143,119 @@ function Start-Game {
   Start-Process -FilePath $exe -ArgumentList "games\$($game.Name)" -WorkingDirectory $play
 }
 
+# ---- small UI builders --------------------------------------------------------------
+
+function New-Label([string]$text, [float]$size = 10, [string]$color = $INK, [switch]$Bold) {
+  $label = New-Object System.Windows.Forms.Label
+  $label.Text = $text
+  $label.AutoSize = $true
+  $style = [System.Drawing.FontStyle]::Regular
+  if ($Bold) { $style = [System.Drawing.FontStyle]::Bold }
+  $label.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', $size, $style
+  $label.ForeColor = Html $color
+  $label.BackColor = [System.Drawing.Color]::Transparent
+  return $label
+}
+
+function New-SoftButton([string]$text) {
+  $b = New-Object System.Windows.Forms.Button
+  $b.Text = $text
+  $b.AutoSize = $true
+  $b.MinimumSize = New-Object System.Drawing.Size -ArgumentList 96, 34
+  $b.FlatStyle = 'Flat'
+  $b.UseVisualStyleBackColor = $false
+  $b.FlatAppearance.BorderColor = Html $LINE
+  $b.FlatAppearance.BorderSize = 1
+  $b.FlatAppearance.MouseOverBackColor = Html $CARD_HI
+  $b.FlatAppearance.MouseDownBackColor = Html $LINE
+  $b.BackColor = Html $CARD
+  $b.ForeColor = Html $INK
+  $b.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10
+  $b.Cursor = [System.Windows.Forms.Cursors]::Hand
+  $b.Padding = New-Object System.Windows.Forms.Padding -ArgumentList 8, 4, 8, 4
+  return $b
+}
+
+function New-Choice([int]$width = 250) {
+  $box = New-Object System.Windows.Forms.ComboBox
+  $box.DropDownStyle = 'DropDownList'
+  $box.FlatStyle = 'Flat'
+  $box.Width = $width
+  $box.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10
+  $box.BackColor = Html '#0e1538'
+  $box.ForeColor = Html $INK
+  return $box
+}
+
+function Fill-Choice($box, $options, [string]$selected) {
+  # The items go in first: setting SelectedIndex on an empty combo throws.
+  for ($i = 0; $i -lt $options.Count; $i++) { [void]$box.Items.Add($options[$i].Label) }
+  $box.SelectedIndex = 0
+  for ($i = 0; $i -lt $options.Count; $i++) {
+    if ($options[$i].Value -eq $selected) { $box.SelectedIndex = $i }
+  }
+}
+
+function New-Check([string]$text, [bool]$checked) {
+  $c = New-Object System.Windows.Forms.CheckBox
+  $c.Text = $text
+  $c.AutoSize = $true
+  $c.Checked = $checked
+  $c.FlatStyle = 'Flat'
+  $c.ForeColor = Html $INK
+  $c.BackColor = [System.Drawing.Color]::Transparent
+  $c.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10.5
+  $c.Cursor = [System.Windows.Forms.Cursors]::Hand
+  $c.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 0, 28, 0
+  return $c
+}
+
+# ---- the window ---------------------------------------------------------------------
+
+$controlsLines = @(
+  'Keyboard and mouse',
+  '  Mouse                     Pointer: aim at the menus, collect Star Bits',
+  '  Left click or E / Enter   A: confirm, jump',
+  '  Right click or Backspace  B: shoot Star Bits',
+  '  W, A, S, D or arrows      Move',
+  '  Q                         Shake: spin attack',
+  '  1 / 2                     Buttons 1 and 2',
+  '  = / -                     Plus / minus',
+  '  H                         Home',
+  '  C                         Nunchuk C: centre the camera',
+  '  Z                         Nunchuk Z: crouch, ground pound',
+  '  F2 / F3                   Next controller type / MotionPlus',
+  '  F11 or Alt+Enter          Full screen',
+  '',
+  'Controller (Xbox, PlayStation, Switch Pro)',
+  '  Left stick                Move',
+  '  Right stick               Pointer (click the right stick to recenter)',
+  '  Right face button         A: confirm, jump (Xbox B, PS circle, Switch A)',
+  '  Bottom face or right trig B: shoot Star Bits (Xbox A, PS cross, Switch B)',
+  '  Right shoulder            Shake: spin attack',
+  '  Left shoulder             Nunchuk C: centre the camera',
+  '  D-pad                     Move',
+  '  Start                     Plus / pause',
+  '',
+  'The keys live in controllers.ini beside this window; delete a line to go back to its default.'
+)
+
+if ($SelfTest) {
+  # Check the settings file round-trips, on a temporary file, before the window is built.
+  $realConfig = $configPath
+  $configPath = Join-Path ([IO.Path]::GetTempPath()) ("smg-launcher-{0}.ini" -f $PID)
+  $settings.picture = '4'; $settings.fullscreen = 'yes'; $settings.sound = 'no'; $settings.player2 = 'none'
+  Save-Config
+  $settings.picture = '3/1'; $settings.fullscreen = 'no'; $settings.sound = 'yes'; $settings.player2 = 'nunchuk'
+  Read-Config
+  if ($settings.picture -ne '4' -or $settings.fullscreen -ne 'yes' -or $settings.sound -ne 'no' -or $settings.player2 -ne 'none') {
+    throw 'config roundtrip failed'
+  }
+  Remove-Item -LiteralPath $configPath -Force -ErrorAction SilentlyContinue
+  $configPath = $realConfig
+  $settings = @{ picture = '3/1'; fullscreen = 'no'; sound = 'yes'; player1 = 'nunchuk'; player2 = 'nunchuk'; player3 = 'nunchuk'; player4 = 'nunchuk' }
+  Write-Host 'selftest: config roundtrip ok'
+}
 Read-Config
 
 $form = New-Object System.Windows.Forms.Form
@@ -129,107 +263,178 @@ $form.Text = 'Super Mario Galaxy'
 $form.StartPosition = 'CenterScreen'
 $form.AutoSize = $true
 $form.AutoSizeMode = 'GrowAndShrink'
-$form.FormBorderStyle = 'FixedDialog'
+$form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
-$form.Padding = New-Object System.Windows.Forms.Padding -ArgumentList 12
+$form.ShowIcon = $false
+$form.BackColor = Html $SPACE
 $form.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10
 
-$grid = New-Object System.Windows.Forms.TableLayoutPanel
-$grid.ColumnCount = 2
-$grid.AutoSize = $true
-$grid.AutoSizeMode = 'GrowAndShrink'
-$form.Controls.Add($grid)
+$root = New-Object System.Windows.Forms.TableLayoutPanel
+$root.ColumnCount = 1
+$root.AutoSize = $true
+$root.AutoSizeMode = 'GrowAndShrink'
+$root.BackColor = Html $SPACE
+[void]$root.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new([System.Windows.Forms.SizeType]::Absolute, 760))
+$form.Controls.Add($root)
 
-$script:row = 0
-function Add-Row([string]$text, $control) {
-  $label = New-Object System.Windows.Forms.Label
-  $label.Text = $text
-  $label.AutoSize = $true
-  $label.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 4, 16, 4
-  $control.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 4, 0, 4
-  $script:grid.Controls.Add($label, 0, $script:row)
-  $script:grid.Controls.Add($control, 1, $script:row)
-  $script:row += 1
-}
+# Header: night sky, a planet, stars and the game's name.
+$header = New-Object System.Windows.Forms.Panel
+$header.Height = 128
+$header.Dock = 'Fill'
+$header.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0
+$header.Add_Paint({
+  param($sender, $e)
+  $g = $e.Graphics
+  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $w = $sender.ClientSize.Width
+  $h = $sender.ClientSize.Height
+  $rect = New-Object System.Drawing.Rectangle -ArgumentList 0, 0, $w, $h
+  $sky = New-Object System.Drawing.Drawing2D.LinearGradientBrush -ArgumentList $rect, [System.Drawing.Color]::FromArgb(9, 12, 40), [System.Drawing.Color]::FromArgb(43, 36, 122), 14.0
+  $g.FillRectangle($sky, $rect)
+  $planet = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(60, 120, 92, 226))
+  $g.FillEllipse($planet, $w - 152, 16, 118, 118)
+  $ring = New-Object System.Drawing.Pen -ArgumentList ([System.Drawing.Color]::FromArgb(80, 255, 220, 120)), 2
+  $g.DrawEllipse($ring, $w - 168, 50, 150, 50)
+  $star = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(200, 255, 255, 255))
+  $gold = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(255, 255, 209, 70))
+  $stars = @(@(0.56, 0.18, 2), @(0.66, 0.76, 2), @(0.72, 0.30, 3), @(0.50, 0.64, 2), @(0.86, 0.80, 2), @(0.93, 0.14, 3), @(0.44, 0.30, 2), @(0.70, 0.54, 2))
+  foreach ($p in $stars) { $g.FillEllipse($star, [int]($w * $p[0]), [int]($h * $p[1]), $p[2], $p[2]) }
+  $g.FillEllipse($gold, [int]($w * 0.70), [int]($h * 0.42), 6, 6)
+  $g.FillEllipse($gold, [int]($w * 0.62), [int]($h * 0.68), 4, 4)
+  $titleFont = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 25, [System.Drawing.FontStyle]::Bold
+  $subFont = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10.5
+  [System.Windows.Forms.TextRenderer]::DrawText($g, 'SUPER MARIO GALAXY', $titleFont, (New-Object System.Drawing.Point -ArgumentList 28, 24), [System.Drawing.Color]::FromArgb(255, 207, 64))
+  [System.Windows.Forms.TextRenderer]::DrawText($g, 'Native PC port  -  Wii  -  RMGE01  -  60 Hz', $subFont, (New-Object System.Drawing.Point -ArgumentList 31, 80), [System.Drawing.Color]::FromArgb(198, 210, 255))
+  $sky.Dispose(); $planet.Dispose(); $ring.Dispose(); $star.Dispose(); $gold.Dispose(); $titleFont.Dispose(); $subFont.Dispose()
+})
+[void]$root.Controls.Add($header, 0, 0)
 
-function New-Choice([string]$selected, [string[]]$options) {
-  $box = New-Object System.Windows.Forms.ComboBox
-  $box.DropDownStyle = 'DropDownList'
-  $box.Width = 220
-  # The items go in first: setting SelectedIndex on an empty combo throws ("Value of '0'
-  # is not valid for 'SelectedIndex'") and the launcher never opens.
-  for ($i = 0; $i -lt $options.Count; $i++) { [void]$box.Items.Add($options[$i]) }
-  if ($box.Items.Count -gt 0) { $box.SelectedIndex = 0 }
-  for ($i = 0; $i -lt $options.Count; $i++) {
-    if ($options[$i] -eq $selected) { $box.SelectedIndex = $i }
-  }
-  return $box
-}
+# The one button that matters.
+$playButton = New-Object System.Windows.Forms.Button
+$playButton.Text = 'PLAY'
+$playButton.Height = 66
+$playButton.Dock = 'Fill'
+$playButton.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 24, 18, 24, 6
+$playButton.FlatStyle = 'Flat'
+$playButton.UseVisualStyleBackColor = $false
+$playButton.FlatAppearance.BorderSize = 0
+$playButton.FlatAppearance.MouseOverBackColor = Html $SUN_HI
+$playButton.FlatAppearance.MouseDownBackColor = Html $SUN_DOWN
+$playButton.BackColor = Html $SUN
+$playButton.ForeColor = Html '#1a1300'
+$playButton.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 18, [System.Drawing.FontStyle]::Bold
+$playButton.Cursor = [System.Windows.Forms.Cursors]::Hand
+[void]$root.Controls.Add($playButton, 0, 1)
 
-$pictureBox = New-Object System.Windows.Forms.ComboBox
-$pictureBox.DropDownStyle = 'DropDownList'
-$pictureBox.Width = 220
-foreach ($option in $pictures) { [void]$pictureBox.Items.Add($option.Label) }
-$pictureBox.SelectedIndex = 0
-for ($i = 0; $i -lt $pictures.Count; $i++) {
-  if ($pictures[$i].Value -eq $settings.picture) { $pictureBox.SelectedIndex = $i }
-}
+$hint = New-Label 'Press Enter to play  -  F11 or Alt+Enter switches full screen in the game  -  Esc closes' 9 $MUTED
+$hint.AutoSize = $false
+$hint.Dock = 'Fill'
+$hint.Height = 22
+$hint.TextAlign = 'MiddleCenter'
+$hint.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0
+[void]$root.Controls.Add($hint, 0, 2)
 
-$fullscreenBox = New-Object System.Windows.Forms.CheckBox
-$fullscreenBox.Text = 'Start full screen (F11 or Alt+Enter switches it in the game)'
-$fullscreenBox.AutoSize = $true
-$fullscreenBox.Checked = ($settings.fullscreen -eq 'yes')
+# Quick settings card: the two switches and the picture size.
+$quick = New-Object System.Windows.Forms.TableLayoutPanel
+$quick.ColumnCount = 2
+$quick.AutoSize = $true
+$quick.AutoSizeMode = 'GrowAndShrink'
+$quick.Dock = 'Fill'
+$quick.BackColor = Html $CARD
+$quick.Padding = New-Object System.Windows.Forms.Padding -ArgumentList 18, 14, 18, 14
+$quick.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 24, 12, 24, 0
+[void]$quick.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new([System.Windows.Forms.SizeType]::AutoSize))
+[void]$quick.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new([System.Windows.Forms.SizeType]::Percent, 100))
 
-$soundBox = New-Object System.Windows.Forms.CheckBox
-$soundBox.Text = 'Sound (clear it to mute)'
-$soundBox.AutoSize = $true
-$soundBox.Checked = ($settings.sound -eq 'yes')
+$pictureLabel = New-Label 'Picture quality' 10.5 $INK
+$pictureLabel.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 6, 18, 0
+$pictureBox = New-Choice 280
+Fill-Choice $pictureBox $pictures $settings.picture
+$pictureBox.Anchor = 'Left'
+[void]$quick.Controls.Add($pictureLabel, 0, 0)
+[void]$quick.Controls.Add($pictureBox, 1, 0)
 
-Add-Row 'Picture size' $pictureBox
-Add-Row '' $fullscreenBox
-Add-Row '' $soundBox
+$fullscreenBox = New-Check 'Start full screen' ($settings.fullscreen -eq 'yes')
+$soundBox = New-Check 'Sound' ($settings.sound -eq 'yes')
+$quickFlow = New-Object System.Windows.Forms.FlowLayoutPanel
+$quickFlow.AutoSize = $true
+$quickFlow.FlowDirection = 'LeftToRight'
+$quickFlow.WrapContents = $false
+$quickFlow.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 14, 0, 0
+$quickFlow.Controls.Add($fullscreenBox)
+$quickFlow.Controls.Add($soundBox)
+[void]$quick.Controls.Add($quickFlow, 0, 1)
+$quick.SetColumnSpan($quickFlow, 2)
+[void]$root.Controls.Add($quick, 0, 3)
+
+# More options card: hidden until asked for. Players' controllers and save data live here.
+$adv = New-Object System.Windows.Forms.TableLayoutPanel
+$adv.ColumnCount = 2
+$adv.AutoSize = $true
+$adv.AutoSizeMode = 'GrowAndShrink'
+$adv.Dock = 'Fill'
+$adv.BackColor = Html $CARD
+$adv.Padding = New-Object System.Windows.Forms.Padding -ArgumentList 18, 12, 18, 12
+$adv.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 24, 10, 24, 0
+$adv.Visible = $false
+[void]$adv.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new([System.Windows.Forms.SizeType]::AutoSize))
+[void]$adv.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new([System.Windows.Forms.SizeType]::Percent, 100))
+
+$advTitle = New-Label 'More options' 10.5 $MUTED -Bold
+$advTitle.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 0, 0, 6
+[void]$adv.Controls.Add($advTitle, 0, 0)
+$adv.SetColumnSpan($advTitle, 2)
+
+$script:playerBoxes = @()
 for ($p = 1; $p -le 4; $p++) {
-  Add-Row "Player $p's remote" (New-Choice $settings["player$p"] $attachments)
+  $row = New-Label "Player $p controller" 10 $INK
+  $row.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 8, 18, 0
+  $box = New-Choice 250
+  Fill-Choice $box $attachmentOptions $settings["player$p"]
+  $box.Anchor = 'Left'
+  $box.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 4, 0, 0
+  [void]$adv.Controls.Add($row, 0, $p)
+  [void]$adv.Controls.Add($box, 1, $p)
+  $script:playerBoxes += $box
 }
 
-# Save data: pick what the next Play starts from (the current save, a backup to restore, or
-# a fresh Wii save) and back up on demand. Restoring or starting fresh always backs up and
-# checks the current save first.
 $script:saveChoices = @()
 $script:saveCombo = $null
 $script:saveInfo = $null
 if (Get-Command Get-SaveBackups -ErrorAction SilentlyContinue) {
-  $script:saveCombo = New-Object System.Windows.Forms.ComboBox
-  $script:saveCombo.DropDownStyle = 'DropDownList'
-  $script:saveCombo.Width = 360
+  $saveRow = 5   # row 0 is the title, rows 1 to 4 are the players
+  $saveLabel = New-Label 'Save data' 10 $INK
+  $saveLabel.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 12, 18, 0
+  $script:saveCombo = New-Choice 430
+  $script:saveCombo.Anchor = 'Left'
+  $script:saveCombo.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 8, 0, 0
 
-  $script:saveInfo = New-Object System.Windows.Forms.Label
-  $script:saveInfo.AutoSize = $true
-
-  $saveButton = New-Object System.Windows.Forms.Button
-  $saveButton.Text = 'Back up save now'
-  $saveButton.AutoSize = $true
-
+  $saveButton = New-SoftButton 'Back up save now'
+  $script:saveInfo = New-Label '' 9 $MUTED
+  $script:saveInfo.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 16, 8, 0, 0
   $savePanel = New-Object System.Windows.Forms.FlowLayoutPanel
   $savePanel.AutoSize = $true
+  $savePanel.WrapContents = $false
+  $savePanel.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 8, 0, 0
   $savePanel.Controls.Add($saveButton)
+  $savePanel.Controls.Add($script:saveInfo)
 
   function Update-SaveRows([int]$keep = 0) {
     $script:saveChoices = @('current', 'fresh')
     $script:saveCombo.Items.Clear()
     [void]$script:saveCombo.Items.Add('Keep the current save')
-    [void]$script:saveCombo.Items.Add('Fresh Wii save (new game) - current save is backed up first')
+    [void]$script:saveCombo.Items.Add('Start fresh - a new game (current save is backed up first)')
     foreach ($backup in @(Get-SaveBackups $play)) {
-      [void]$script:saveCombo.Items.Add(("Restore {0:yyyy-MM-dd HH:mm} - {1} ({2} files)" -f $backup.Created, $backup.Reason, $backup.FileCount))
+      [void]$script:saveCombo.Items.Add(("Restore backup {0:yyyy-MM-dd HH:mm} - {1} ({2} files)" -f $backup.Created, $backup.Reason, $backup.FileCount))
       $script:saveChoices += ('backup:' + $backup.Id)
     }
     if ($keep -lt 0 -or $keep -ge $script:saveCombo.Items.Count) { $keep = 0 }
     $script:saveCombo.SelectedIndex = $keep
     $state = Get-SaveSummary (Get-SavesFolder $play)
     if (-not $state.Exists -or $state.Count -eq 0) {
-      $script:saveInfo.Text = 'Current save: none yet (the game makes one on its first start).'
+      $script:saveInfo.Text = 'No save yet - the game makes one on its first start.'
     } else {
-      $script:saveInfo.Text = ("Current save: {0} files, {1} bytes, last written {2:yyyy-MM-dd HH:mm}" -f $state.Count, $state.Bytes, $state.Newest)
+      $script:saveInfo.Text = ("Saved: {0} files, last written {1:yyyy-MM-dd HH:mm}" -f $state.Count, $state.Newest)
     }
   }
 
@@ -246,29 +451,97 @@ if (Get-Command Get-SaveBackups -ErrorAction SilentlyContinue) {
   })
 
   Update-SaveRows
-  Add-Row 'Save for this run' $script:saveCombo
-  Add-Row '' $savePanel
-  Add-Row '' $script:saveInfo
+  [void]$adv.Controls.Add($saveLabel, 0, $saveRow)
+  [void]$adv.Controls.Add($script:saveCombo, 1, $saveRow)
+  [void]$adv.Controls.Add($savePanel, 0, $saveRow + 1)
+  $adv.SetColumnSpan($savePanel, 2)
 }
+[void]$root.Controls.Add($adv, 0, 4)
 
-$buttons = New-Object System.Windows.Forms.FlowLayoutPanel
-$buttons.AutoSize = $true
-$buttons.FlowDirection = 'RightToLeft'
-$buttons.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 12, 0, 0
+# Footer: More options, Controls and Close.
+$footer = New-Object System.Windows.Forms.TableLayoutPanel
+$footer.ColumnCount = 2
+$footer.AutoSize = $true
+$footer.AutoSizeMode = 'GrowAndShrink'
+$footer.Dock = 'Fill'
+$footer.BackColor = Html $SPACE
+$footer.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 24, 14, 24, 18
+[void]$footer.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new([System.Windows.Forms.SizeType]::AutoSize))
+[void]$footer.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new([System.Windows.Forms.SizeType]::Percent, 100))
 
-$playButton = New-Object System.Windows.Forms.Button
-$playButton.Text = 'Play'
-$playButton.AutoSize = $true
-$playButton.MinimumSize = New-Object System.Drawing.Size -ArgumentList 90, 0
+$moreLink = New-Object System.Windows.Forms.LinkLabel
+$moreLink.Text = 'More options'
+$moreLink.AutoSize = $true
+$moreLink.Font = New-Object System.Drawing.Font -ArgumentList 'Segoe UI', 10
+$moreLink.LinkColor = Html '#9fc3ff'
+$moreLink.ActiveLinkColor = Html $SUN
+$moreLink.VisitedLinkColor = Html '#9fc3ff'
+$moreLink.LinkBehavior = [System.Windows.Forms.LinkBehavior]::HoverUnderline
+$moreLink.BackColor = [System.Drawing.Color]::Transparent
+$moreLink.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0, 10, 20, 0
+$moreLink.Add_LinkClicked({
+  $adv.Visible = -not $adv.Visible
+  if ($adv.Visible) { $moreLink.Text = 'Fewer options' } else { $moreLink.Text = 'More options' }
+  $form.PerformLayout()
+})
+
+$controlsButton = New-SoftButton 'Controls'
+$controlsButton.Add_Click({
+  $dlg = New-Object System.Windows.Forms.Form
+  $dlg.Text = 'Controls'
+  $dlg.StartPosition = 'CenterParent'
+  $dlg.FormBorderStyle = 'FixedDialog'
+  $dlg.MaximizeBox = $false
+  $dlg.MinimizeBox = $false
+  $dlg.ShowIcon = $false
+  $dlg.ClientSize = New-Object System.Drawing.Size -ArgumentList 640, 620
+  $dlg.BackColor = Html $SPACE
+  $text = New-Object System.Windows.Forms.TextBox
+  $text.Multiline = $true
+  $text.ReadOnly = $true
+  $text.BorderStyle = 'None'
+  $text.BackColor = Html $CARD
+  $text.ForeColor = Html $INK
+  $text.Font = New-Object System.Drawing.Font -ArgumentList 'Consolas', 10
+  $text.ScrollBars = 'Vertical'
+  $text.Location = New-Object System.Drawing.Point -ArgumentList 16, 16
+  $text.Size = New-Object System.Drawing.Size -ArgumentList 608, 520
+  $text.Text = ($controlsLines -join "`r`n")
+  $ok = New-SoftButton 'Close'
+  $ok.Location = New-Object System.Drawing.Point -ArgumentList 536, 552
+  $ok.Add_Click({ $dlg.Close() })
+  $dlg.Controls.Add($text)
+  $dlg.Controls.Add($ok)
+  $dlg.AcceptButton = $ok
+  $dlg.CancelButton = $ok
+  [void]$dlg.ShowDialog($form)
+})
+
+$left = New-Object System.Windows.Forms.FlowLayoutPanel
+$left.AutoSize = $true
+$left.WrapContents = $false
+$left.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0
+$left.Controls.Add($moreLink)
+$left.Controls.Add($controlsButton)
+[void]$footer.Controls.Add($left, 0, 0)
+
+$closeButton = New-SoftButton 'Close'
+$closeButton.Anchor = [System.Windows.Forms.AnchorStyles]::Top -bor [System.Windows.Forms.AnchorStyles]::Right
+$closeButton.Add_Click({
+  try { Save-Config } catch { }
+  $form.Close()
+})
+[void]$footer.Controls.Add($closeButton, 1, 0)
+[void]$root.Controls.Add($footer, 0, 5)
+
 $playButton.Add_Click({
   try {
     $settings.picture = $pictures[$pictureBox.SelectedIndex].Value
     $settings.fullscreen = if ($fullscreenBox.Checked) { 'yes' } else { 'no' }
     $settings.sound = if ($soundBox.Checked) { 'yes' } else { 'no' }
-    # The combos were added in player order, one row each after the first three rows.
     for ($p = 1; $p -le 4; $p++) {
-      $box = $grid.GetControlFromPosition(1, $p + 2)
-      $settings["player$p"] = $box.SelectedItem
+      $box = $script:playerBoxes[$p - 1]
+      $settings["player$p"] = $attachmentOptions[$box.SelectedIndex].Value
     }
     Save-Config
     Apply-Controllers
@@ -279,58 +552,62 @@ $playButton.Add_Click({
     Start-Game
     $form.Close()
   } catch {
-    [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Super Mario Galaxy') | Out-Null
+    [System.Windows.Forms.MessageBox]::Show($form, $_.Exception.Message, 'Super Mario Galaxy', 'OK', 'Warning') | Out-Null
   }
 })
 
-$closeButton = New-Object System.Windows.Forms.Button
-$closeButton.Text = 'Close'
-$closeButton.AutoSize = $true
-$closeButton.MinimumSize = New-Object System.Drawing.Size -ArgumentList 90, 0
-$closeButton.Add_Click({ $form.Close() })
-
-$controlsButton = New-Object System.Windows.Forms.Button
-$controlsButton.Text = 'Controls...'
-$controlsButton.AutoSize = $true
-$controlsButton.Add_Click({
-  $text = @(
-    'Keyboard and mouse',
-    '  Mouse                    Pointer: aim at the menus',
-    '  Left click or E/Enter    A: confirm, accelerate',
-    '  Right click or Backspace B: cancel, back',
-    '  W A S D or arrows        D-pad and sticks: steer',
-    '  Q                        Shake the remote: tricks and wheelies',
-    '  1 / 2                    Buttons 1 and 2',
-    '  = / -                    Plus / minus',
-    '  H                        Home',
-    '  C / Z                    Nunchuk C / Z',
-    '  X, C, Z, V               Classic Controller L (use item), R (drift), ZL, ZR',
-    '  F2 / F3                  Next attachment / MotionPlus',
-    '  Space                    Balance Board',
-    '  F11 or Alt+Enter         Full screen',
-    '',
-    'Controller',
-    '  Left stick               Steer',
-    '  Right stick              Pointer (click the right stick to recenter)',
-    '  Right face button        A (Xbox B, PS circle, Switch A): confirm, accelerate',
-    '  Bottom face or ZR        B (Xbox A, PS cross, Switch B): cancel, back',
-    '  R shoulder               Shake the remote: tricks and wheelies',
-    '  Left / top face          Buttons 1 / 2 (Xbox X / Y, PS square / triangle)',
-    '  L shoulder / ZL          Nunchuk C / Z',
-    '  D-pad                    D-pad',
-    '  Start / Back             Plus / minus',
-    '  Guide / Home             Home'
-  ) -join [Environment]::NewLine
-  [System.Windows.Forms.MessageBox]::Show($form, $text, 'Super Mario Galaxy controls') | Out-Null
-})
-
-$buttons.Controls.Add($playButton)
-$buttons.Controls.Add($controlsButton)
-$buttons.Controls.Add($closeButton)
-$grid.Controls.Add($buttons, 0, $script:row)
-$grid.SetColumnSpan($buttons, 2)
 $form.AcceptButton = $playButton
 $form.CancelButton = $closeButton
 
+function Save-Shot([string]$path) {
+  if (-not $path) { return }
+  $bmp = New-Object System.Drawing.Bitmap -ArgumentList $form.Width, $form.Height
+  $form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle -ArgumentList 0, 0, $form.Width, $form.Height))
+  $dir = Split-Path -Parent $path
+  if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
+  $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+  $bmp.Dispose()
+  Write-Host "shot: $path"
+}
+
+if ($SelfTest) {
+  $script:selftestTicks = 0
+  $script:selftestError = ''
+  $script:selftestCollapsed = 0
+  $timer = New-Object System.Windows.Forms.Timer
+  $timer.Interval = 600
+  $timer.Add_Tick({
+    $script:selftestTicks += 1
+    if ($script:selftestTicks -eq 1) {
+      $script:selftestCollapsed = $form.Height
+      if ($Shot) { Save-Shot $Shot }
+      $notes = 'no'
+      if ($script:saveCombo) { $notes = 'yes' }
+      Write-Host ("selftest: window open, pictures={0} player boxes={1} save rows={2}" -f $pictures.Count, $script:playerBoxes.Count, $notes)
+      if ($script:playerBoxes.Count -ne 4 -or $pictures.Count -lt 2) { $script:selftestError = 'selftest: controls missing' }
+      $adv.Visible = $true
+      $moreLink.Text = 'Fewer options'
+      $form.PerformLayout()
+    } elseif ($script:selftestTicks -eq 2) {
+      $expanded = $form.Height
+      if ($script:selftestError -eq '' -and $expanded -le $script:selftestCollapsed) {
+        $script:selftestError = ("selftest: More options did not grow the window ({0} -> {1})" -f $script:selftestCollapsed, $expanded)
+      }
+      if ($ShotMore) { Save-Shot $ShotMore }
+      Write-Host ("selftest: window grew {0} -> {1}" -f $script:selftestCollapsed, $expanded)
+      $timer.Stop()
+      $form.Close()
+    }
+  })
+  $timer.Start()
+  [void]$form.ShowDialog()
+  if ($script:selftestError) {
+    Write-Host $script:selftestError
+    exit 1
+  }
+  Write-Host 'selftest: ok'
+  exit 0
+}
+
 $form.Add_Shown({ $playButton.Focus() })
-$form.ShowDialog() | Out-Null
+[void]$form.ShowDialog()

@@ -122,15 +122,8 @@ Copy-Item "$runtime\games\$id.wrd" "$play\games\" -Force
 $playBat = @"
 @echo off
 cd /d "%~dp0"
-wii-recomp.exe "games\$id.wrd" %* > log.txt 2>&1
-if errorlevel 1 (
-  echo.
-  echo The game stopped. Output:
-  type log.txt
-  echo.
-  echo Copy the lines above when asking for help.
-  pause
-)
+rem Opens the Super Mario Galaxy launcher: a window with Play and simple settings.
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0Launch.ps1" %*
 "@
 Set-Content "$play\Play.bat" $playBat -Encoding ASCII
 
@@ -154,6 +147,6 @@ New-Item -ItemType Directory -Force "$play\mods\textures" | Out-Null
 Copy-Item "$here\runtime-extra\HD-TEXTURES.md" "$play\HD-TEXTURES.txt" -Force
 
 Write-Host ""
-Write-Host "Done. Start the game with $play\Play.bat"
-Write-Host "Settings (picture size, full screen, sound, each remote's attachment): $play\Launch.bat"
+Write-Host "Done. Start the game with $play\Play.bat (the launcher opens, press Play)."
+Write-Host "Settings (picture quality, full screen, sound, controllers, saves): the launcher's More options and Controls buttons."
 Write-Host "Controls are written to play\controllers.ini on the first start (Enter = A, mouse = pointer)."

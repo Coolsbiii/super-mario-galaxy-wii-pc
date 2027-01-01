@@ -127,6 +127,25 @@ jobs:
           MSYS2_ROOT: C:\msys64
         run: ./scripts/setup-windows.ps1 -Fetch
 
+      - name: Check the launcher window
+        shell: pwsh
+        run: ./scripts/launcher/test-launcher.ps1
+
+      - name: Publish the launcher picture
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $pic = 'build\launcher\launcher.png'
+          if (-not (Test-Path $pic)) { exit 0 }
+          gh release view playtest *> $null
+          if ($LASTEXITCODE) {
+            gh release create playtest --title "Play-test screenshots" --notes "Screenshots from a headless boot (Xvfb + lavapipe) of the built Linux game, and the launcher window." || exit 0
+          }
+          gh release upload playtest $pic build\launcher\launcher-more.png --clobber || exit 0
+          exit 0
+
       - name: Save the game disc
         if: always() && steps.disc.outputs.cache-hit != 'true'
         continue-on-error: true
