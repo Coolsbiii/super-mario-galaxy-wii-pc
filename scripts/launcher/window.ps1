@@ -1,6 +1,8 @@
 # Super Mario Galaxy launcher: builds the window (header, navigation, pages, footer).
 # Dot-sourced by Launch.ps1: this file runs at script scope, so the controls and state it
 # creates are what the event handlers and the helper functions below see.
+#
+# The window is a fixed 1000x680 client so it fits a 1024x768 screen as well as a big one.
 
 $script:UiLoading = $false
 $script:Capture = ''
@@ -63,9 +65,9 @@ function Get-AttachmentFriendly([string]$value) {
 
 function Get-PointerOptions {
   return @(
-    @{ Label = 'Mouse + controller (gyro + right stick)'; Value = 'mouse+controller' },
+    @{ Label = 'Mouse + controller'; Value = 'mouse+controller' },
     @{ Label = 'Mouse only'; Value = 'mouse' },
-    @{ Label = 'Controller only (gyro + right stick)'; Value = 'controller' },
+    @{ Label = 'Controller only'; Value = 'controller' },
     @{ Label = 'Off'; Value = 'off' }
   )
 }
@@ -78,7 +80,7 @@ function Get-PointerMode($pl) {
 }
 
 function Get-RecenterOptions {
-  $opts = @(
+  return @(
     @{ Label = 'Right stick click'; Value = 'right_stick' },
     @{ Label = 'Left stick click'; Value = 'left_stick' },
     @{ Label = 'A button'; Value = 'a' },
@@ -99,23 +101,22 @@ function Get-RecenterOptions {
     @{ Label = 'D-pad Right'; Value = 'dpad_right' },
     @{ Label = 'None'; Value = 'none' }
   )
-  return $opts
 }
 
 function Get-ControllerOptions([int]$playerIndex) {
   $pl = $script:State.players[$playerIndex]
   $opts = @()
-  if ($playerIndex -eq 0) { $opts += @{ Label = 'Any controller (first that connects)'; Value = 'any' } }
+  if ($playerIndex -eq 0) { $opts += @{ Label = 'Any controller (first to connect)'; Value = 'any' } }
   else { $opts += @{ Label = 'Any controller'; Value = 'any' } }
   $opts += @{ Label = 'Off (no controller)'; Value = 'off' }
   foreach ($pad in $script:PadInfo.pads) {
     $serial = Get-PinnableSerial $pad.serial
-    if ($serial) { $opts += @{ Label = ($pad.name + '  (pinned)'); Value = ('serial:' + $serial) } }
+    if ($serial) { $opts += @{ Label = ($pad.name + ' (pinned)'); Value = ('serial:' + $serial) } }
   }
   if ($pl.padMode -eq 'serial' -and $pl.padSerial) {
     $present = $false
     foreach ($opt in $opts) { if ($opt.Value -eq ('serial:' + $pl.padSerial)) { $present = $true } }
-    if (-not $present) { $opts += @{ Label = ('Pinned controller (not connected): ' + $pl.padSerial); Value = ('serial:' + $pl.padSerial) } }
+    if (-not $present) { $opts += @{ Label = ('Pinned (away): ' + $pl.padSerial); Value = ('serial:' + $pl.padSerial) } }
   }
   return $opts
 }
@@ -162,8 +163,8 @@ function Update-Status {
   $pl = $script:State.players[0]
   $parts = @()
   if ($pl.keyboard -or $pl.mouse) { $parts += 'Keyboard + mouse' }
-  if ($pl.padMode -eq 'any') { $parts += 'controller (any)' }
-  elseif ($pl.padMode -eq 'serial') { $parts += 'pinned controller' }
+  if ($pl.padMode -eq 'any') { $parts += 'controller' }
+  elseif ($pl.padMode -eq 'serial') { $parts += 'pinned pad' }
   if ($parts.Count -eq 0) { $parts = @('No input set') }
   $script:SummaryLabels['p1'].Text = ($parts -join ' + ')
   $script:SummaryLabels['attach'].Text = (Get-AttachmentFriendly $pl.attachment)
@@ -212,43 +213,43 @@ function Refresh-Pads {
     if (-not $script:PadInfo.ok) {
       $message = 'Controller detection needs SDL3.dll, which ships beside the game in play\.'
       if ($script:PadInfo.error) { $message = ($script:PadInfo.error + '. Controllers still work in the game; the list here just cannot see them.') }
-      $errLabel = New-WrapLabel $message 9 $MUTED 860 24
+      $errLabel = New-WrapLabel $message 8.5 $MUTED 780 40
       $errLabel.Location = New-Object System.Drawing.Point -ArgumentList 0, 4
       $script:PadRows.Controls.Add($errLabel)
     } elseif ($script:PadInfo.pads.Count -eq 0) {
-      $none = New-Label 'No controller detected. Plug in an Xbox, PlayStation, Switch or other controller and press Refresh.' 9.5 $INK
+      $none = New-Label 'No controller detected. Plug in an Xbox, PlayStation, Switch or other controller and press Refresh.' 9 $INK
       $none.Location = New-Object System.Drawing.Point -ArgumentList 0, 2
       $script:PadRows.Controls.Add($none)
-      $note = New-Label 'Controllers are also picked up by the game when you plug them in while it runs.' 8.5 $MUTED
-      $note.Location = New-Object System.Drawing.Point -ArgumentList 0, 28
+      $note = New-Label 'Controllers are also picked up by the game when you plug them in while it runs.' 8 $MUTED
+      $note.Location = New-Object System.Drawing.Point -ArgumentList 0, 26
       $script:PadRows.Controls.Add($note)
     } else {
       $shown = 0
       foreach ($pad in $script:PadInfo.pads) {
         if ($shown -ge 3) { break }
-        $y = $shown * 32
-        $name = New-Label $pad.name 10 $INK -Bold
+        $y = $shown * 30
+        $name = New-Label $pad.name 9.5 $INK -Bold
         $name.AutoSize = $false
-        $name.Size = New-Object System.Drawing.Size -ArgumentList 400, 20
+        $name.Size = New-Object System.Drawing.Size -ArgumentList 330, 18
         $name.AutoEllipsis = $true
         $name.Location = New-Object System.Drawing.Point -ArgumentList 0, ($y + 2)
         $script:PadRows.Controls.Add($name)
         $serialText = 'no serial (taken as the next controller)'
         if ($pad.serial) { $serialText = ('serial ' + $pad.serial) }
-        $typeLabel = New-Label ($pad.typeName + '  -  ' + $serialText) 8.5 $MUTED
+        $typeLabel = New-Label ($pad.typeName + '  -  ' + $serialText) 8 $MUTED
         $typeLabel.AutoSize = $false
-        $typeLabel.Size = New-Object System.Drawing.Size -ArgumentList 430, 18
+        $typeLabel.Size = New-Object System.Drawing.Size -ArgumentList 356, 16
         $typeLabel.AutoEllipsis = $true
-        $typeLabel.Location = New-Object System.Drawing.Point -ArgumentList 408, ($y + 3)
+        $typeLabel.Location = New-Object System.Drawing.Point -ArgumentList 338, ($y + 3)
         $script:PadRows.Controls.Add($typeLabel)
-        $badge = New-Label 'CONNECTED' 8.5 $GREEN -Bold
-        $badge.Location = New-Object System.Drawing.Point -ArgumentList 848, ($y + 3)
+        $badge = New-Label 'CONNECTED' 8 $GREEN -Bold
+        $badge.Location = New-Object System.Drawing.Point -ArgumentList 712, ($y + 3)
         $script:PadRows.Controls.Add($badge)
         $shown += 1
       }
       if ($script:PadInfo.pads.Count -gt 3) {
-        $more = New-Label ("+{0} more connected" -f ($script:PadInfo.pads.Count - 3)) 8.5 $MUTED
-        $more.Location = New-Object System.Drawing.Point -ArgumentList 0, ($shown * 32 + 2)
+        $more = New-Label ("+{0} more connected" -f ($script:PadInfo.pads.Count - 3)) 8 $MUTED
+        $more.Location = New-Object System.Drawing.Point -ArgumentList 0, 92
         $script:PadRows.Controls.Add($more)
       }
     }
@@ -317,7 +318,7 @@ $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
 $form.ShowIcon = $false
-$form.ClientSize = New-Object System.Drawing.Size -ArgumentList 1120, 700
+$form.ClientSize = New-Object System.Drawing.Size -ArgumentList 1000, 680
 $form.BackColor = Html $BG0
 $form.Font = New-Font 'Segoe UI' 10
 $form.KeyPreview = $true
@@ -325,7 +326,7 @@ $form.KeyPreview = $true
 # Header: night sky, the game's name and the port's badge.
 $header = New-Object System.Windows.Forms.Panel
 $header.Location = New-Object System.Drawing.Point -ArgumentList 0, 0
-$header.Size = New-Object System.Drawing.Size -ArgumentList 1120, 104
+$header.Size = New-Object System.Drawing.Size -ArgumentList 1000, 100
 $header.BackColor = Html '#0a1230'
 $header.Add_Paint({
   param($sender, $e)
@@ -335,23 +336,23 @@ $header.Add_Paint({
   $h = $sender.ClientSize.Height
   $g.Clear([System.Drawing.Color]::FromArgb(9, 14, 42))
   $glow = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(46, 70, 52, 190))
-  $g.FillEllipse($glow, $w - 330, -90, 460, 260)
+  $g.FillEllipse($glow, $w - 300, -86, 420, 240)
   $planet = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(72, 120, 92, 226))
-  $g.FillEllipse($planet, $w - 150, 8, 96, 96)
+  $g.FillEllipse($planet, $w - 130, 6, 88, 88)
   $ring = New-Object System.Drawing.Pen -ArgumentList ([System.Drawing.Color]::FromArgb(92, 255, 220, 120)), 2
-  $g.DrawEllipse($ring, $w - 164, 36, 124, 42)
+  $g.DrawEllipse($ring, $w - 144, 32, 116, 38)
   $star = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(200, 255, 255, 255))
   $gold = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(255, 255, 209, 70))
   $stars = @(@(0.50, 0.20, 2), @(0.60, 0.72, 2), @(0.66, 0.28, 3), @(0.45, 0.66, 2), @(0.80, 0.76, 2), @(0.88, 0.14, 3), @(0.42, 0.34, 2), @(0.64, 0.56, 2), @(0.74, 0.42, 2))
   foreach ($p in $stars) { $g.FillEllipse($star, [int]($w * $p[0]), [int]($h * $p[1]), $p[2], $p[2]) }
   $g.FillEllipse($gold, [int]($w * 0.55), [int]($h * 0.48), 5, 5)
   $g.FillEllipse($gold, [int]($w * 0.70), [int]($h * 0.66), 4, 4)
-  $titleFont = New-Font 'Segoe UI' 24 'Bold'
-  $subFont = New-Font 'Segoe UI' 9.5
+  $titleFont = New-Font 'Segoe UI' 22 'Bold'
+  $subFont = New-Font 'Segoe UI' 9
   $titleBrush = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(255, 207, 64))
   $subBrush = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(176, 192, 245))
-  $g.DrawString('SUPER MARIO GALAXY', $titleFont, $titleBrush, ([single]34), ([single]10))
-  $g.DrawString('PC PORT  -  WII  -  RMGE01  -  60 Hz  -  NATIVE', $subFont, $subBrush, ([single]37), ([single]64))
+  $g.DrawString('SUPER MARIO GALAXY', $titleFont, $titleBrush, ([single]28), ([single]8))
+  $g.DrawString('PC PORT  -  WII  -  RMGE01  -  60 Hz  -  NATIVE', $subFont, $subBrush, ([single]31), ([single]60))
   $lineBrush = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(210, 255, 206, 58))
   $g.FillRectangle($lineBrush, 0, $h - 3, $w, 3)
   $glow.Dispose(); $planet.Dispose(); $ring.Dispose(); $star.Dispose(); $gold.Dispose()
@@ -361,8 +362,8 @@ $form.Controls.Add($header)
 
 # Navigation rail.
 $nav = New-Object System.Windows.Forms.Panel
-$nav.Location = New-Object System.Drawing.Point -ArgumentList 0, 104
-$nav.Size = New-Object System.Drawing.Size -ArgumentList 190, 596
+$nav.Location = New-Object System.Drawing.Point -ArgumentList 0, 100
+$nav.Size = New-Object System.Drawing.Size -ArgumentList 176, 580
 $nav.BackColor = Html $NAV_BG
 $nav.Add_Paint({
   param($sender, $e)
@@ -374,7 +375,7 @@ $nav.Add_Paint({
 $form.Controls.Add($nav)
 
 $navCaption = New-Label 'MENU' 8 $MUTED -Bold
-$navCaption.Location = New-Object System.Drawing.Point -ArgumentList 26, 18
+$navCaption.Location = New-Object System.Drawing.Point -ArgumentList 22, 16
 $nav.Controls.Add($navCaption)
 
 $navItems = @(
@@ -383,27 +384,27 @@ $navItems = @(
   @{ Key = 'controls'; Label = 'CONTROLS' },
   @{ Key = 'saves'; Label = 'SAVES' }
 )
-$navY = 46
+$navY = 42
 foreach ($item in $navItems) {
   $b = New-Object System.Windows.Forms.Button
   $b.Text = $item.Label
-  $b.Location = New-Object System.Drawing.Point -ArgumentList 14, $navY
-  $b.Size = New-Object System.Drawing.Size -ArgumentList 162, 44
+  $b.Location = New-Object System.Drawing.Point -ArgumentList 12, $navY
+  $b.Size = New-Object System.Drawing.Size -ArgumentList 152, 42
   $b.FlatStyle = 'Flat'
   $b.UseVisualStyleBackColor = $false
   $b.FlatAppearance.BorderSize = 0
   $b.FlatAppearance.MouseOverBackColor = Html '#18245a'
   $b.FlatAppearance.MouseDownBackColor = Html '#22306e'
   $b.TextAlign = 'MiddleLeft'
-  $b.Padding = New-Object System.Windows.Forms.Padding -ArgumentList 20, 0, 0, 0
-  $b.Font = New-Font 'Segoe UI' 10.5
+  $b.Padding = New-Object System.Windows.Forms.Padding -ArgumentList 16, 0, 0, 0
+  $b.Font = New-Font 'Segoe UI' 10
   $b.BackColor = Html $NAV_BG
   $b.ForeColor = Html $MUTED
   $b.Cursor = [System.Windows.Forms.Cursors]::Hand
   $nav.Controls.Add($b)
   $script:NavButtons[$item.Key] = $b
   $script:NavOwners[$b] = $item.Key
-  $navY += 54
+  $navY += 50
 }
 foreach ($key in $script:NavButtons.Keys) {
   $script:NavButtons[$key].Add_Click({
@@ -411,14 +412,14 @@ foreach ($key in $script:NavButtons.Keys) {
     Show-Page $script:NavOwners[$sender]
   })
 }
-$navFoot = New-WrapLabel "Super Mario Galaxy`nNative PC port on wii-recomp`nWii release (RMGE01)" 8 $MUTED 160 60
-$navFoot.Location = New-Object System.Drawing.Point -ArgumentList 20, 500
+$navFoot = New-WrapLabel "Super Mario Galaxy`nNative PC port on wii-recomp`nWii release (RMGE01)" 8 $MUTED 144 64
+$navFoot.Location = New-Object System.Drawing.Point -ArgumentList 16, 470
 $nav.Controls.Add($navFoot)
 
 # Footer: hint, close and the persistent PLAY button.
 $footer = New-Object System.Windows.Forms.Panel
-$footer.Location = New-Object System.Drawing.Point -ArgumentList 190, 610
-$footer.Size = New-Object System.Drawing.Size -ArgumentList 930, 90
+$footer.Location = New-Object System.Drawing.Point -ArgumentList 176, 600
+$footer.Size = New-Object System.Drawing.Size -ArgumentList 824, 80
 $footer.BackColor = Html '#0a1028'
 $footer.Add_Paint({
   param($sender, $e)
@@ -429,29 +430,31 @@ $footer.Add_Paint({
 })
 $form.Controls.Add($footer)
 
-$footerHint = New-Label 'Enter - play     Esc - close     Click a binding on CONTROLS to rebind it' 9 $MUTED
-$footerHint.Location = New-Object System.Drawing.Point -ArgumentList 4, 38
+$footerHint = New-Label 'Enter - play     Esc - close     Rebind keys on CONTROLS' 8.5 $MUTED
+$footerHint.Location = New-Object System.Drawing.Point -ArgumentList 6, 32
 $footer.Controls.Add($footerHint)
 
-$playButton = New-AccentButton 'PLAY' 210 52 16
-$playButton.Location = New-Object System.Drawing.Point -ArgumentList 700, 19
+$playButton = New-AccentButton 'PLAY' 160 46 15
+$playButton.Location = New-Object System.Drawing.Point -ArgumentList 648, 17
 $footer.Controls.Add($playButton)
 
 $closeButton = New-SoftButton 'Close' 108
-$closeButton.Location = New-Object System.Drawing.Point -ArgumentList 582, 28
+$closeButton.AutoSize = $false
+$closeButton.Size = New-Object System.Drawing.Size -ArgumentList 108, 34
+$closeButton.Location = New-Object System.Drawing.Point -ArgumentList 528, 23
 $footer.Controls.Add($closeButton)
 
 # Page host: the four pages stacked in the same rectangle.
 $pageHost = New-Object System.Windows.Forms.Panel
-$pageHost.Location = New-Object System.Drawing.Point -ArgumentList 190, 104
-$pageHost.Size = New-Object System.Drawing.Size -ArgumentList 930, 506
+$pageHost.Location = New-Object System.Drawing.Point -ArgumentList 176, 100
+$pageHost.Size = New-Object System.Drawing.Size -ArgumentList 824, 500
 $pageHost.BackColor = Html $BG0
 $form.Controls.Add($pageHost)
 
 foreach ($key in @('play', 'controllers', 'controls', 'saves')) {
   $page = New-Object System.Windows.Forms.Panel
   $page.Location = New-Object System.Drawing.Point -ArgumentList 0, 0
-  $page.Size = New-Object System.Drawing.Size -ArgumentList 930, 506
+  $page.Size = New-Object System.Drawing.Size -ArgumentList 824, 500
   $page.BackColor = Html $BG0
   $page.Visible = $false
   $pageHost.Controls.Add($page)
@@ -462,26 +465,26 @@ foreach ($key in @('play', 'controllers', 'controls', 'saves')) {
 
 $pagePlay = $script:Pages['play']
 
-$quickCard = New-Card 0 0 440 232 'Quick settings'
+$quickCard = New-Card 0 0 404 224 'Quick settings'
 $pagePlay.Controls.Add($quickCard)
-$qualityLabel = New-Label 'Picture quality' 9.5 $INK
-$qualityLabel.Location = New-Object System.Drawing.Point -ArgumentList 20, 60
+$qualityLabel = New-Label 'Picture quality' 9 $INK
+$qualityLabel.Location = New-Object System.Drawing.Point -ArgumentList 18, 56
 $quickCard.Controls.Add($qualityLabel)
-$pictureBox = New-Choice 252
-$pictureBox.Location = New-Object System.Drawing.Point -ArgumentList 168, 54
+$pictureBox = New-Choice 232
+$pictureBox.Location = New-Object System.Drawing.Point -ArgumentList 154, 50
 Fill-Combo $pictureBox $pictures $settings.picture
 $quickCard.Controls.Add($pictureBox)
 $fullscreenBox = New-Check 'Start full screen' ($settings.fullscreen -eq 'yes')
-$fullscreenBox.Location = New-Object System.Drawing.Point -ArgumentList 20, 100
+$fullscreenBox.Location = New-Object System.Drawing.Point -ArgumentList 18, 92
 $quickCard.Controls.Add($fullscreenBox)
 $soundBox = New-Check 'Sound' ($settings.sound -eq 'yes')
-$soundBox.Location = New-Object System.Drawing.Point -ArgumentList 20, 134
+$soundBox.Location = New-Object System.Drawing.Point -ArgumentList 18, 124
 $quickCard.Controls.Add($soundBox)
-$quickHint = New-WrapLabel 'Saved when you press PLAY. F11 or Alt+Enter switches full screen in the game.' 8.5 $MUTED 400 36
-$quickHint.Location = New-Object System.Drawing.Point -ArgumentList 20, 176
+$quickHint = New-WrapLabel 'Saved when you press PLAY. F11 or Alt+Enter switches full screen in the game.' 8.5 $MUTED 368 44
+$quickHint.Location = New-Object System.Drawing.Point -ArgumentList 18, 162
 $quickCard.Controls.Add($quickHint)
 
-$glanceCard = New-Card 456 0 474 232 'At a glance'
+$glanceCard = New-Card 420 0 404 224 'At a glance'
 $pagePlay.Controls.Add($glanceCard)
 $glanceRows = @(
   @{ Key = 'p1'; Label = 'Player 1 input' },
@@ -491,25 +494,25 @@ $glanceRows = @(
   @{ Key = 'keys'; Label = 'Key bindings' },
   @{ Key = 'save'; Label = 'Save data' }
 )
-$gy = 54
+$gy = 50
 foreach ($row in $glanceRows) {
-  $rowLabel = New-Label $row.Label 9 $MUTED
-  $rowLabel.Location = New-Object System.Drawing.Point -ArgumentList 20, $gy
+  $rowLabel = New-Label $row.Label 8.5 $MUTED
+  $rowLabel.Location = New-Object System.Drawing.Point -ArgumentList 18, $gy
   $glanceCard.Controls.Add($rowLabel)
-  $valueLabel = New-Label '' 9.5 $INK -Bold
+  $valueLabel = New-Label '' 9 $INK -Bold
   $valueLabel.AutoSize = $false
-  $valueLabel.Size = New-Object System.Drawing.Size -ArgumentList 300, 18
+  $valueLabel.Size = New-Object System.Drawing.Size -ArgumentList 248, 17
   $valueLabel.AutoEllipsis = $true
-  $valueLabel.Location = New-Object System.Drawing.Point -ArgumentList 148, $gy
+  $valueLabel.Location = New-Object System.Drawing.Point -ArgumentList 140, $gy
   $glanceCard.Controls.Add($valueLabel)
   $script:SummaryLabels[$row.Key] = $valueLabel
-  $gy += 28
+  $gy += 26
 }
 
-$howCard = New-Card 0 248 930 258 'How to play'
+$howCard = New-Card 0 240 824 260 'How to play'
 $pagePlay.Controls.Add($howCard)
 $kbHead = New-Label 'Keyboard and mouse' 9 $GOLD -Bold
-$kbHead.Location = New-Object System.Drawing.Point -ArgumentList 20, 50
+$kbHead.Location = New-Object System.Drawing.Point -ArgumentList 18, 46
 $howCard.Controls.Add($kbHead)
 $homeRows = @(
   @{ Key = 'move'; Label = 'Move'; Control = 'stick_up' },
@@ -518,23 +521,23 @@ $homeRows = @(
   @{ Key = 'spin'; Label = 'Spin attack'; Control = 'shake' },
   @{ Key = 'camera'; Label = 'Camera centre'; Control = 'c' }
 )
-$hy = 76
+$hy = 70
 foreach ($row in $homeRows) {
-  $action = New-Label $row.Label 9.5 $MUTED
-  $action.Location = New-Object System.Drawing.Point -ArgumentList 20, $hy
+  $action = New-Label $row.Label 9 $MUTED
+  $action.Location = New-Object System.Drawing.Point -ArgumentList 18, $hy
   $howCard.Controls.Add($action)
-  $keyLabel = New-Label '' 9.5 $INK -Bold
-  $keyLabel.Location = New-Object System.Drawing.Point -ArgumentList 176, $hy
+  $keyLabel = New-Label '' 9 $INK -Bold
+  $keyLabel.Location = New-Object System.Drawing.Point -ArgumentList 168, $hy
   $howCard.Controls.Add($keyLabel)
   $script:HomeKeyLabels[$row.Key] = @{ Label = $keyLabel; Control = $row.Control }
-  $hy += 24
+  $hy += 23
 }
-$kbNote = New-WrapLabel 'Change any key on the CONTROLS page. The mouse is always the pointer in menus and Star Bits.' 8.5 $MUTED 420 38
-$kbNote.Location = New-Object System.Drawing.Point -ArgumentList 20, 200
+$kbNote = New-WrapLabel 'Change any key on the CONTROLS page. The mouse is always the pointer in menus and Star Bits.' 8.5 $MUTED 380 40
+$kbNote.Location = New-Object System.Drawing.Point -ArgumentList 18, 190
 $howCard.Controls.Add($kbNote)
 
 $padHead = New-Label 'Controller (Xbox names; PlayStation sits the same)' 9 $GOLD -Bold
-$padHead.Location = New-Object System.Drawing.Point -ArgumentList 480, 50
+$padHead.Location = New-Object System.Drawing.Point -ArgumentList 420, 46
 $howCard.Controls.Add($padHead)
 $padRows = @(
   @{ Name = 'A / Cross'; What = 'Shoot Star Bits' },
@@ -543,28 +546,30 @@ $padRows = @(
   @{ Name = 'RB / RT'; What = 'Spin attack / Shoot' },
   @{ Name = 'Sticks'; What = 'Left: move  -  Right: pointer' }
 )
-$py = 76
+$py = 70
 foreach ($row in $padRows) {
-  $nameLabel = New-Label $row.Name 9.5 $INK -Bold
-  $nameLabel.Location = New-Object System.Drawing.Point -ArgumentList 480, $py
+  $nameLabel = New-Label $row.Name 9 $INK -Bold
+  $nameLabel.Location = New-Object System.Drawing.Point -ArgumentList 420, $py
   $howCard.Controls.Add($nameLabel)
-  $whatLabel = New-Label $row.What 9.5 $MUTED
-  $whatLabel.Location = New-Object System.Drawing.Point -ArgumentList 580, $py
+  $whatLabel = New-Label $row.What 9 $MUTED
+  $whatLabel.Location = New-Object System.Drawing.Point -ArgumentList 524, $py
   $howCard.Controls.Add($whatLabel)
-  $py += 24
+  $py += 23
 }
-$padNote = New-WrapLabel 'The pad layout is fixed by the port. Pick pads, attachment and pointer on the CONTROLLERS page.' 8.5 $MUTED 420 38
-$padNote.Location = New-Object System.Drawing.Point -ArgumentList 480, 200
+$padNote = New-WrapLabel 'The pad layout is fixed by the port. Pick pads, attachment and pointer on the CONTROLLERS page.' 8.5 $MUTED 384 40
+$padNote.Location = New-Object System.Drawing.Point -ArgumentList 420, 190
 $howCard.Controls.Add($padNote)
 
 # ---- CONTROLLERS page ---------------------------------------------------------------
 
 $pageControllers = $script:Pages['controllers']
 
-$padsCard = New-Card 0 0 930 168 'Connected controllers'
+$padsCard = New-Card 0 0 824 156 'Connected controllers'
 $pageControllers.Controls.Add($padsCard)
 $refreshButton = New-SoftButton 'Refresh' 96
-$refreshButton.Location = New-Object System.Drawing.Point -ArgumentList 810, 12
+$refreshButton.AutoSize = $false
+$refreshButton.Size = New-Object System.Drawing.Size -ArgumentList 96, 30
+$refreshButton.Location = New-Object System.Drawing.Point -ArgumentList 712, 10
 $padsCard.Controls.Add($refreshButton)
 $refreshButton.Add_Click({
   param($sender, $e)
@@ -572,20 +577,20 @@ $refreshButton.Add_Click({
   Update-Status
 })
 $script:PadRows = New-Object System.Windows.Forms.Panel
-$script:PadRows.Location = New-Object System.Drawing.Point -ArgumentList 20, 52
-$script:PadRows.Size = New-Object System.Drawing.Size -ArgumentList 890, 104
+$script:PadRows.Location = New-Object System.Drawing.Point -ArgumentList 18, 48
+$script:PadRows.Size = New-Object System.Drawing.Size -ArgumentList 788, 100
 $script:PadRows.BackColor = Html $PANEL
 $padsCard.Controls.Add($script:PadRows)
 
-$p1Card = New-Card 0 184 462 322 'Player 1'
+$p1Card = New-Card 0 170 420 330 'Player 1'
 $pageControllers.Controls.Add($p1Card)
 $p1 = $script:State.players[0]
 
-$kbLabel = New-Label 'Keyboard and mouse' 9.5 $MUTED
-$kbLabel.Location = New-Object System.Drawing.Point -ArgumentList 20, 58
+$kbLabel = New-Label 'Keyboard and mouse' 9 $MUTED
+$kbLabel.Location = New-Object System.Drawing.Point -ArgumentList 16, 57
 $p1Card.Controls.Add($kbLabel)
 $keyboardCheck = New-Check 'Use keyboard and mouse' ($p1.keyboard -or $p1.mouse)
-$keyboardCheck.Location = New-Object System.Drawing.Point -ArgumentList 206, 54
+$keyboardCheck.Location = New-Object System.Drawing.Point -ArgumentList 176, 53
 $p1Card.Controls.Add($keyboardCheck)
 $keyboardCheck.Add_CheckedChanged({
   param($sender, $e)
@@ -608,13 +613,13 @@ $p1Rows = @(
   @{ Field = 'pointer'; Label = 'Pointer'; Options = (Get-PointerOptions); Value = (Get-PointerMode $p1) },
   @{ Field = 'recenter'; Label = 'Re-centre pointer'; Options = (Get-RecenterOptions); Value = $p1.recenter }
 )
-$ry = 96
+$ry = 88
 foreach ($row in $p1Rows) {
-  $rowLabel = New-Label $row.Label 9.5 $MUTED
-  $rowLabel.Location = New-Object System.Drawing.Point -ArgumentList 20, ($ry + 4)
+  $rowLabel = New-Label $row.Label 9 $MUTED
+  $rowLabel.Location = New-Object System.Drawing.Point -ArgumentList 16, ($ry + 4)
   $p1Card.Controls.Add($rowLabel)
-  $box = New-Choice 236
-  $box.Location = New-Object System.Drawing.Point -ArgumentList 206, $ry
+  $box = New-Choice 228
+  $box.Location = New-Object System.Drawing.Point -ArgumentList 176, $ry
   Fill-Combo $box $row.Options $row.Value
   $p1Card.Controls.Add($box)
   $script:PlayerCombos += @{ Box = $box; Player = 0; Field = $row.Field }
@@ -623,28 +628,29 @@ foreach ($row in $p1Rows) {
     param($sender, $e)
     On-ComboChanged $sender
   })
-  $ry += 44
+  $ry += 40
 }
-$p1Hint = New-WrapLabel 'The keyboard and mouse drive one player, so they belong to Player 1. Re-centre snaps the Star Bits pointer back to the middle.' 8.5 $MUTED 420 44
-$p1Hint.Location = New-Object System.Drawing.Point -ArgumentList 20, 272
+$p1Hint = New-WrapLabel 'The keyboard and mouse drive one player, so they belong to Player 1. Re-centre snaps the Star Bits pointer back to the middle.' 8.5 $MUTED 392 60
+$p1Hint.Location = New-Object System.Drawing.Point -ArgumentList 16, 254
 $p1Card.Controls.Add($p1Hint)
 
-$othersCard = New-Card 478 184 452 322 'Players 2-4'
+$othersCard = New-Card 436 170 388 330 'Players 2-4'
 $pageControllers.Controls.Add($othersCard)
 for ($pIndex = 1; $pIndex -lt 4; $pIndex++) {
-  $baseY = 52 + ($pIndex - 1) * 86
-  $playerLabel = New-Label ("Player $($pIndex + 1)") 10 $INK -Bold
-  $playerLabel.Location = New-Object System.Drawing.Point -ArgumentList 20, $baseY
+  $baseY = 48 + ($pIndex - 1) * 86
+  $playerLabel = New-Label ("Player $($pIndex + 1)") 9.5 $INK -Bold
+  $playerLabel.Location = New-Object System.Drawing.Point -ArgumentList 16, $baseY
   $othersCard.Controls.Add($playerLabel)
-  $cap1 = New-Label 'Controller' 8.5 $MUTED
-  $cap1.Location = New-Object System.Drawing.Point -ArgumentList 20, ($baseY + 24)
+  $cap1 = New-Label 'Controller' 8 $MUTED
+  $cap1.Location = New-Object System.Drawing.Point -ArgumentList 16, ($baseY + 22)
   $othersCard.Controls.Add($cap1)
-  $cap2 = New-Label 'Wii attachment' 8.5 $MUTED
-  $cap2.Location = New-Object System.Drawing.Point -ArgumentList 244, ($baseY + 24)
+  $cap2 = New-Label 'Wii attachment' 8 $MUTED
+  $cap2.Location = New-Object System.Drawing.Point -ArgumentList 204, ($baseY + 22)
   $othersCard.Controls.Add($cap2)
   $pl = $script:State.players[$pIndex]
-  $padBox = New-Choice 212
-  $padBox.Location = New-Object System.Drawing.Point -ArgumentList 20, ($baseY + 42)
+  $padBox = New-Choice 180
+  $padBox.Font = New-Font 'Segoe UI' 8.5
+  $padBox.Location = New-Object System.Drawing.Point -ArgumentList 16, ($baseY + 38)
   Fill-Combo $padBox (Get-ControllerOptions $pIndex) (Get-ControllerSelection $pl)
   $othersCard.Controls.Add($padBox)
   $script:PlayerCombos += @{ Box = $padBox; Player = $pIndex; Field = 'pad' }
@@ -653,8 +659,9 @@ for ($pIndex = 1; $pIndex -lt 4; $pIndex++) {
     param($sender, $e)
     On-ComboChanged $sender
   })
-  $attachBox = New-Choice 188
-  $attachBox.Location = New-Object System.Drawing.Point -ArgumentList 244, ($baseY + 42)
+  $attachBox = New-Choice 168
+  $attachBox.Font = New-Font 'Segoe UI' 8.5
+  $attachBox.Location = New-Object System.Drawing.Point -ArgumentList 204, ($baseY + 38)
   Fill-Combo $attachBox (Get-AttachmentOptions) $pl.attachment
   $othersCard.Controls.Add($attachBox)
   $script:PlayerCombos += @{ Box = $attachBox; Player = $pIndex; Field = 'attachment' }
@@ -664,19 +671,19 @@ for ($pIndex = 1; $pIndex -lt 4; $pIndex++) {
     On-ComboChanged $sender
   })
 }
-$othersHint = New-WrapLabel 'A player joins with a controller when its source is Any or a pinned pad and that pad is plugged in.' 8.5 $MUTED 412 26
-$othersHint.Location = New-Object System.Drawing.Point -ArgumentList 20, 293
+$othersHint = New-WrapLabel 'A player joins with a controller when its source is Any or a pinned pad and that pad is plugged in.' 8 $MUTED 356 30
+$othersHint.Location = New-Object System.Drawing.Point -ArgumentList 16, 286
 $othersCard.Controls.Add($othersHint)
 
 # ---- CONTROLS page ------------------------------------------------------------------
 
 $pageControls = $script:Pages['controls']
 
-$mapCard = New-Card 0 0 340 506 'Controller map'
+$mapCard = New-Card 0 0 300 500 'Controller map'
 $pageControls.Controls.Add($mapCard)
 $diagram = New-Object System.Windows.Forms.Panel
-$diagram.Location = New-Object System.Drawing.Point -ArgumentList 20, 46
-$diagram.Size = New-Object System.Drawing.Size -ArgumentList 300, 212
+$diagram.Location = New-Object System.Drawing.Point -ArgumentList 16, 46
+$diagram.Size = New-Object System.Drawing.Size -ArgumentList 268, 196
 $diagram.BackColor = Html '#101838'
 $diagram.Add_Paint({
   param($sender, $e)
@@ -695,30 +702,32 @@ $legendRows = @(
   @{ Name = 'L-Stick / D-pad'; What = 'Move' },
   @{ Name = 'R-Stick'; What = 'Pointer (click: centre)' }
 )
-$ly = 270
+$ly = 254
 foreach ($row in $legendRows) {
   $nameLabel = New-Label $row.Name 8.5 $GOLD -Bold
-  $nameLabel.Location = New-Object System.Drawing.Point -ArgumentList 20, $ly
+  $nameLabel.Location = New-Object System.Drawing.Point -ArgumentList 16, $ly
   $nameLabel.AutoSize = $false
-  $nameLabel.Size = New-Object System.Drawing.Size -ArgumentList 108, 16
+  $nameLabel.Size = New-Object System.Drawing.Size -ArgumentList 100, 16
   $nameLabel.AutoEllipsis = $true
   $mapCard.Controls.Add($nameLabel)
   $whatLabel = New-Label $row.What 8.5 $INK
-  $whatLabel.Location = New-Object System.Drawing.Point -ArgumentList 132, $ly
+  $whatLabel.Location = New-Object System.Drawing.Point -ArgumentList 120, $ly
   $mapCard.Controls.Add($whatLabel)
   $ly += 19
 }
-$classicNote = New-WrapLabel 'Classic Controller attachment: X / Y become 1 / 2 and L, R, ZL, ZR become the Classic buttons. The pad layout itself is fixed.' 8 $MUTED 300 40
-$classicNote.Location = New-Object System.Drawing.Point -ArgumentList 20, 448
+$classicNote = New-WrapLabel 'Classic Controller attachment: X / Y become 1 / 2 and L, R, ZL, ZR become the Classic buttons. The pad layout itself is fixed.' 8 $MUTED 268 46
+$classicNote.Location = New-Object System.Drawing.Point -ArgumentList 16, 430
 $mapCard.Controls.Add($classicNote)
 
-$keysCard = New-Card 356 0 574 506 'Keyboard and mouse'
+$keysCard = New-Card 316 0 508 500 'Keyboard and mouse'
 $pageControls.Controls.Add($keysCard)
-$keysHint = New-Label 'Click a binding, then press the key you want. Esc cancels.' 8.5 $MUTED
-$keysHint.Location = New-Object System.Drawing.Point -ArgumentList 20, 40
+$keysHint = New-Label 'Click a binding, then press the key you want. Esc cancels.' 8 $MUTED
+$keysHint.Location = New-Object System.Drawing.Point -ArgumentList 16, 41
 $keysCard.Controls.Add($keysHint)
 $resetButton = New-SoftButton 'Reset defaults' 110
-$resetButton.Location = New-Object System.Drawing.Point -ArgumentList 438, 8
+$resetButton.AutoSize = $false
+$resetButton.Size = New-Object System.Drawing.Size -ArgumentList 108, 30
+$resetButton.Location = New-Object System.Drawing.Point -ArgumentList 384, 8
 $keysCard.Controls.Add($resetButton)
 $resetButton.Add_Click({
   param($sender, $e)
@@ -729,12 +738,12 @@ $resetButton.Add_Click({
 })
 
 # The binding grid: groups and rows flow down two columns.
-$gridTop = 64
-$colX = @(18, 293)
+$gridTop = 62
+$colX = @(14, 258)
 $colY = @($gridTop, $gridTop)
-$rowHeight = 21
-$groupHeight = 20
-$gridBottom = 494
+$rowHeight = 20
+$groupHeight = 19
+$gridBottom = 492
 $currentCol = 0
 foreach ($group in $script:ControlGroups) {
   $need = $groupHeight + $group.Controls.Count * $rowHeight
@@ -746,12 +755,12 @@ foreach ($group in $script:ControlGroups) {
   foreach ($control in $group.Controls) {
     $label = New-Label $script:ControlLabels[$control] 8.5 $INK
     $label.AutoSize = $false
-    $label.Size = New-Object System.Drawing.Size -ArgumentList 164, 18
+    $label.Size = New-Object System.Drawing.Size -ArgumentList 152, 17
     $label.AutoEllipsis = $true
     $label.Location = New-Object System.Drawing.Point -ArgumentList $colX[$currentCol], ($colY[$currentCol] + 1)
     $keysCard.Controls.Add($label)
-    $chip = New-Chip 96
-    $chip.Location = New-Object System.Drawing.Point -ArgumentList ($colX[$currentCol] + 164), $colY[$currentCol]
+    $chip = New-Chip 82
+    $chip.Location = New-Object System.Drawing.Point -ArgumentList ($colX[$currentCol] + 152), $colY[$currentCol]
     $keysCard.Controls.Add($chip)
     $script:KeyChips[$control] = $chip
     $script:ChipOwners[$chip] = $control
@@ -767,38 +776,40 @@ foreach ($group in $script:ControlGroups) {
 
 $pageSaves = $script:Pages['saves']
 
-$saveCard = New-Card 0 0 600 330 'Save data'
+$saveCard = New-Card 0 0 540 300 'Save data'
 $pageSaves.Controls.Add($saveCard)
-$saveRunLabel = New-Label 'Save for this run' 9.5 $MUTED
-$saveRunLabel.Location = New-Object System.Drawing.Point -ArgumentList 20, 56
+$saveRunLabel = New-Label 'Save for this run' 9 $MUTED
+$saveRunLabel.Location = New-Object System.Drawing.Point -ArgumentList 16, 52
 $saveCard.Controls.Add($saveRunLabel)
-$script:SaveCombo = New-Choice 408
-$script:SaveCombo.Location = New-Object System.Drawing.Point -ArgumentList 20, 78
+$script:SaveCombo = New-Choice 356
+$script:SaveCombo.Location = New-Object System.Drawing.Point -ArgumentList 16, 72
 $saveCard.Controls.Add($script:SaveCombo)
-$script:SaveButton = New-SoftButton 'Back up save now' 128
-$script:SaveButton.Location = New-Object System.Drawing.Point -ArgumentList 440, 74
+$script:SaveButton = New-SoftButton 'Back up save now' 140
+$script:SaveButton.AutoSize = $false
+$script:SaveButton.Size = New-Object System.Drawing.Size -ArgumentList 140, 32
+$script:SaveButton.Location = New-Object System.Drawing.Point -ArgumentList 384, 68
 $saveCard.Controls.Add($script:SaveButton)
-$script:SaveInfo = New-Label '' 9 $MUTED
-$script:SaveInfo.Location = New-Object System.Drawing.Point -ArgumentList 20, 116
+$script:SaveInfo = New-Label '' 8.5 $MUTED
+$script:SaveInfo.Location = New-Object System.Drawing.Point -ArgumentList 16, 108
 $saveCard.Controls.Add($script:SaveInfo)
-$saveHint = New-WrapLabel 'Restoring a backup or starting fresh backs up the current save first. Backups are kept in play\save-backups with a timestamp, and nothing is deleted before the copy is checked.' 8.5 $MUTED 560 54
-$saveHint.Location = New-Object System.Drawing.Point -ArgumentList 20, 150
+$saveHint = New-WrapLabel 'Restoring a backup or starting fresh backs up the current save first. Backups are kept in play\save-backups with a timestamp, and nothing is deleted before the copy is checked.' 8.5 $MUTED 508 54
+$saveHint.Location = New-Object System.Drawing.Point -ArgumentList 16, 142
 $saveCard.Controls.Add($saveHint)
-$saveHint2 = New-WrapLabel 'Saves are stored the way the Wii stored them under play\saves, and the game opens and checks GameData.bin on every start.' 8.5 $MUTED 560 54
-$saveHint2.Location = New-Object System.Drawing.Point -ArgumentList 20, 214
+$saveHint2 = New-WrapLabel 'Saves are stored the way the Wii stored them under play\saves, and the game opens and checks GameData.bin on every start.' 8.5 $MUTED 508 54
+$saveHint2.Location = New-Object System.Drawing.Point -ArgumentList 16, 204
 $saveCard.Controls.Add($saveHint2)
 
-$whereCard = New-Card 616 0 314 330 'Where saves live'
+$whereCard = New-Card 556 0 268 300 'Where saves live'
 $pageSaves.Controls.Add($whereCard)
-$whereText = New-WrapLabel 'Saves are kept under play\saves with the Wii folder layout, for example /title/00010000/524d4745/data/saveA.bin. They stay beside the game when you move the folder.' 8.5 $MUTED 274 96
-$whereText.Location = New-Object System.Drawing.Point -ArgumentList 20, 52
+$whereText = New-WrapLabel 'Saves are kept under play\saves with the Wii folder layout, for example /title/00010000/524d4745/data/saveA.bin. They stay beside the game when you move the folder.' 8.5 $MUTED 236 96
+$whereText.Location = New-Object System.Drawing.Point -ArgumentList 16, 50
 $whereCard.Controls.Add($whereText)
-$whereCode = New-Label ("play\saves`n`nplay\save-backups`n`nplay\mods\textures`n`nplay\controllers.ini`n`nplay\launcher.ini") 8.5 $BLUE
+$whereCode = New-Label ("play\saves`nplay\save-backups`nplay\mods\textures`nplay\controllers.ini`nplay\launcher.ini") 8.5 $BLUE
 $whereCode.Font = New-Font 'Consolas' 8.5
-$whereCode.Location = New-Object System.Drawing.Point -ArgumentList 20, 160
+$whereCode.Location = New-Object System.Drawing.Point -ArgumentList 16, 168
 $whereCard.Controls.Add($whereCode)
-$whereLegend = New-WrapLabel 'saves, backups, HD textures, controllers and keys, launcher settings' 8 $MUTED 274 34
-$whereLegend.Location = New-Object System.Drawing.Point -ArgumentList 20, 286
+$whereLegend = New-WrapLabel 'saves, backups, HD textures, controllers and keys, launcher settings' 8 $MUTED 236 40
+$whereLegend.Location = New-Object System.Drawing.Point -ArgumentList 16, 252
 $whereCard.Controls.Add($whereLegend)
 
 $script:SaveChoices = @('current', 'fresh')
@@ -897,4 +908,3 @@ $form.Add_KeyDown({
 Refresh-Pads
 Update-KeyChips
 Show-Page 'play'
-

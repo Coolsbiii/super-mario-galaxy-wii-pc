@@ -238,7 +238,7 @@ function Write-ControllersIni([string]$path, $state) {
 }
 
 function Get-PointerLabel($pl) {
-  if ($pl.pointerMouse -and $pl.pointerGyro -and $pl.pointerStick) { return 'Mouse + controller gyro + right stick' }
+  if ($pl.pointerMouse -and $pl.pointerGyro -and $pl.pointerStick) { return 'Mouse + controller' }
   if ($pl.pointerMouse -and -not $pl.pointerGyro -and -not $pl.pointerStick) { return 'Mouse only' }
   if ($pl.pointerMouse -and $pl.pointerGyro -and -not $pl.pointerStick) { return 'Mouse + controller gyro' }
   if ($pl.pointerMouse -and -not $pl.pointerGyro -and $pl.pointerStick) { return 'Mouse + right stick' }
