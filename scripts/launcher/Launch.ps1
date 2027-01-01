@@ -280,6 +280,7 @@ $form.Controls.Add($root)
 # Header: night sky, a planet, stars and the game's name.
 $header = New-Object System.Windows.Forms.Panel
 $header.Height = 128
+$header.MinimumSize = New-Object System.Drawing.Size -ArgumentList 0, 128
 $header.Dock = 'Fill'
 $header.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0
 $header.Add_Paint({
@@ -313,6 +314,7 @@ $header.Add_Paint({
 $playButton = New-Object System.Windows.Forms.Button
 $playButton.Text = 'PLAY'
 $playButton.Height = 66
+$playButton.MinimumSize = New-Object System.Drawing.Size -ArgumentList 0, 66
 $playButton.Dock = 'Fill'
 $playButton.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 24, 18, 24, 6
 $playButton.FlatStyle = 'Flat'
@@ -330,6 +332,7 @@ $hint = New-Label 'Press Enter to play  -  F11 or Alt+Enter switches full screen
 $hint.AutoSize = $false
 $hint.Dock = 'Fill'
 $hint.Height = 22
+$hint.MinimumSize = New-Object System.Drawing.Size -ArgumentList 0, 22
 $hint.TextAlign = 'MiddleCenter'
 $hint.Margin = New-Object System.Windows.Forms.Padding -ArgumentList 0
 [void]$root.Controls.Add($hint, 0, 2)
@@ -609,6 +612,9 @@ if ($SelfTest) {
         foreach ($c in $controls.Controls) { if ($c -is [System.Windows.Forms.TextBox]) { $controlsText = $c.Text } }
         if ($controlsText.Length -lt 200) { $script:selftestError = 'selftest: the Controls window is empty' }
         $controls.Dispose()
+        if ($header.Height -lt 100 -or $playButton.Height -lt 60) {
+          $script:selftestError = ("selftest: layout collapsed (header {0}, play {1})" -f $header.Height, $playButton.Height)
+        }
         $adv.Visible = $true
         $moreLink.Text = 'Fewer options'
         $form.PerformLayout()
