@@ -30,7 +30,7 @@ A and right click shoots Star Bits (`Q` spins). Everything else is in
 | `scripts/setup-windows.ps1` | Same on Windows |
 | `scripts/patch-runtime.py` | Fixes the pinned runtime predates (2 GB `.wrd` on Windows, resting-pad pointer, scrubbed-WBFS extraction, HD texture hook) |
 | `scripts/smoke-linux.sh` | CI play test: boots the built game under Xvfb + lavapipe, drives it through the control pipe and takes screenshots; writes the fps/frame-time report to `smoke/fps.txt` |
-| `scripts/launcher/` | Launcher: a window with a big PLAY button, picture quality, start full screen, sound, and under "More options" each controller and the save rows (back up now, start from a backup or a fresh save); `Controls` shows the keys. Copied into `play/` by the setup scripts; `test-launcher.ps1` checks it in CI |
+| `scripts/launcher/` | Launcher: a four-page window (PLAY, CONTROLLERS, CONTROLS, SAVES) with a drawn controller map, live SDL3 controller list, per-player pad and pointer picks, and click-to-rebind keyboard keys; `controllers.ps1` owns `controllers.ini`; `test-launcher.ps1` checks it in CI |
 | `runtime-extra/` | HD texture loader compiled into the console (`hd_textures.c`/`.h`, hooked into `gx_texture.c` by `patch-runtime.py`), `stb_image.h`, and `HD-TEXTURES.md` |
 | `scripts/saves-cli.ps1`, `scripts/saves.py`, `scripts/Saves.ps1` | Save tool: lists the game's saves, makes timestamped backups in `play/save-backups/`, restores one (backing up the current save and checking the copy first), and starts from a backup or a fresh Wii-style save |
 | `scripts/release-windows.ps1` | CI: publish the Windows build to the rolling `latest` release |
@@ -67,12 +67,17 @@ Leave the disc path off / pass `-Fetch` to download the USA disc named in `game.
 
 ## Launcher
 
-`play\Play.bat` (Windows, also `Launch.bat`) opens the launcher window: a big **PLAY**
-button (Enter also plays), picture quality, start full screen, sound, and behind the
-"More options" link the controllers (Nunchuk by default) and save data (list, back up,
-restore, start fresh). `Controls` lists every key and pad button. The choices are saved
-in `play/launcher.ini` beside the build; delete that file for the defaults. On Linux,
-`play/launch.sh` is the same menu in the terminal.
+`Play Super Mario Galaxy.bat` at the top of the zip (or `play\Play.bat`) opens the launcher
+window: four pages in a dark space theme. **PLAY** has the big PLAY button (Enter works too),
+picture quality, start full screen and sound, plus an at-a-glance summary. **CONTROLLERS**
+lists the controllers SDL3 sees right now and lets you pick each player's pad (any, off, or a
+pinned pad), attach a Nunchuk, Classic Controller or nothing, and choose whether the pointer
+follows the mouse, the controller's gyro, its right stick or a mix. **CONTROLS** draws the
+controller map with every button's job and lists all 29 keyboard and mouse bindings; click a
+binding, press the new key (Esc cancels, Reset defaults restores the preset). **SAVES** keeps
+the save tools (back up, restore, start fresh). Settings live in `play/launcher.ini` and
+`play/controllers.ini` beside the build. On Linux, `play/launch.sh` is the same options as a
+terminal menu.
 
 ## Keyboard controls
 

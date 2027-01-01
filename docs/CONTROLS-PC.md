@@ -37,26 +37,54 @@ mouse uses.
 
 ## Pads
 
-Any controller SDL3 knows drives player 1 without setup. In the remote layout the pad's A
-is A, B (and the right trigger) is B, X/Y are 2/1, the left shoulder and trigger are the
-Nunchuk's C and Z, the D-pad is the D-pad, and the left stick is the Nunchuk stick; the
-right stick moves the pointer (and a pad with a gyro moves it with the gyro). The game is
-built with a Nunchuk attached (`attachment = nunchuk`); `F2` cycles the attachment when
-you want a Classic Controller (it hides the pointer, so use it only for Classic play).
+Any controller SDL3 knows works with no setup: Xbox, PlayStation, Switch Pro, Joy-Cons, GameCube
+and the rest. The pad layout follows each button's position on the pad, not its letter
+(PlayStation's Cross, Circle, Square and Triangle sit where Xbox's A, B, X and Y are):
+
+| Pad button | Xbox / PlayStation | In the game |
+| --- | --- | --- |
+| Bottom face | A / Cross | Wii B - shoot Star Bits |
+| Right face | B / Circle | Wii A - confirm, jump |
+| Left face | X / Square | Button 1 |
+| Top face | Y / Triangle | Button 2 |
+| Left shoulder / trigger | LB / LT | Nunchuk C (camera centre) / Nunchuk Z (crouch, ground pound) |
+| Right shoulder | RB | Shake - spin attack |
+| Right trigger | RT | Wii B - shoot Star Bits |
+| Left stick | L | Nunchuk stick - move |
+| Right stick | R | Pointer (click the re-centre button, right stick by default, to centre it) |
+| D-pad | D-pad | D-pad |
+| Start / Back | Menu / View | + (pause) / - |
+| Guide / Capture | Guide / Share | Home / Capture |
+
+With a Classic Controller attached for a player, X / Y become 1 / 2 and LB, RB, LT, RT become
+Classic L, R, ZL, ZR. The pad layout itself is fixed by the port; which pad belongs to which
+player, each player's attachment, the pointer source and the re-centre button are set in the
+launcher.
 
 What is proven in CI: the control-pipe route (keyboard-equivalent presses, pointer moves,
 Nunchuk stick, shake) from power-on to the title screen and on into a new file. A physical
-pad has not been sat in front of here — plug one in and the runtime's own controller
-layer (`SDL 3.x is reading controllers` in the log) takes it.
+pad has not been sat in front of here — plug one in and the runtime's own controller layer
+(`SDL 3.x is reading controllers` in the log) takes it; the launcher's CONTROLLERS page shows
+the pads the same SDL library reports.
 
 ## Launcher and saves
 
 - `Play Super Mario Galaxy.bat` at the top of the extracted zip (Windows) opens the launcher
-  window (`play\Play.bat` and `play\Launch.bat` do the same): a big PLAY button (Enter plays
-  too), picture quality (High 3x / Sharpest 4x / Medium 2.5x / Low 2x / Wii original), start
-  full screen, sound, and under "More options" each controller and the save rows (back up
-  now, restore, start from a backup or a fresh Wii save). `Controls` shows this list. Choices
-  are kept in `play/launcher.ini`.
+  (`play\Play.bat` and `play\Launch.bat` do the same). Four pages sit on the left:
+  - **PLAY**: the big PLAY button (Enter works too), picture quality (High 3x / Sharpest 4x /
+    Medium 2.5x / Low 2x / Wii original), start full screen and sound, an at-a-glance summary
+    and a quick controls sheet that follows your bindings.
+  - **CONTROLLERS**: the controllers SDL3 sees right now (Refresh re-reads them); Player 1's
+    keyboard and mouse switch, pad (any controller, off, or a pinned pad), Wii attachment,
+    pointer source (mouse, controller gyro, right stick or a mix) and re-centre button;
+    Players 2-4 with their own pad and attachment.
+  - **CONTROLS**: the controller map drawn out with every button's job, and the full keyboard
+    and mouse binding list (all 29 controls). Click a binding and press the key you want; Esc
+    cancels; Reset defaults restores the preset. The mouse is always the pointer.
+  - **SAVES**: save data for this run (keep the current save, start from a fresh Wii save, or
+    restore a backup), Back up save now, and where the saves live.
+  Choices are kept in `play/launcher.ini` (picture, full screen, sound) and `play/controllers.ini`
+  (controllers and keys, in the format the game itself reads).
 - `play\Play (debug).bat` starts the game directly and prints to the window, for logs.
 - Saves live under `play/saves/` (Wii paths inside, e.g. `/title/00010000/524d4745/data/`).
   `play\Saves.ps1` and `play/saves-cli.ps1` list, back up and restore them.

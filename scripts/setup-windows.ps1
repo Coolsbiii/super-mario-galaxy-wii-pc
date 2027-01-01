@@ -138,6 +138,10 @@ pause
 "@
 Set-Content "$play\Play (debug).bat" $debugBat -Encoding ASCII
 Copy-Item "$here\scripts\launcher\Launch.ps1" "$play\Launch.ps1" -Force
+Copy-Item "$here\scripts\launcher\controllers.ps1" "$play\controllers.ps1" -Force
+Copy-Item "$here\scripts\launcher\pads.ps1" "$play\pads.ps1" -Force
+Copy-Item "$here\scripts\launcher\ui.ps1" "$play\ui.ps1" -Force
+Copy-Item "$here\scripts\launcher\window.ps1" "$play\window.ps1" -Force
 Copy-Item "$here\scripts\launcher\Launch.bat" "$play\Launch.bat" -Force
 Copy-Item "$here\scripts\controllers.ini" "$play\controllers.ini" -Force
 Copy-Item "$here\scripts\Saves.ps1" "$play\Saves.ps1" -Force
