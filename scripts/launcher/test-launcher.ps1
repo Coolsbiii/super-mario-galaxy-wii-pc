@@ -14,6 +14,7 @@ foreach ($file in @('Launch.ps1', 'controllers.ps1', 'pads.ps1', 'ui.ps1', 'wind
   Copy-Item (Join-Path $here "scripts\launcher\$file") $stage
 }
 Copy-Item (Join-Path $here 'scripts\Saves.ps1') $stage
+Copy-Item (Join-Path $here 'scripts\launcher\assets') (Join-Path $stage 'assets') -Recurse
 # SDL3.dll and the DLLs beside it from the built play folder, when the runner has them: the
 # self test then proves the gamepad list code really loads SDL and starts it.
 $playDir = Join-Path $here 'play'
@@ -44,7 +45,7 @@ if (-not $finished) { throw 'launcher -SelfTest timed out after 180 s' }
 $code = $proc.ExitCode
 if ($code) { throw "launcher -SelfTest exited with code $code" }
 if (-not ($lines -match 'selftest: ok')) { throw 'launcher -SelfTest did not say ok' }
-foreach ($marker in @('selftest: config roundtrip ok', 'selftest: controllers roundtrip ok', 'selftest: key map ok')) {
+foreach ($marker in @('selftest: official art ok', 'selftest: config roundtrip ok', 'selftest: controllers roundtrip ok', 'selftest: key map ok')) {
   if (-not ($lines -match [regex]::Escape($marker))) { throw "missing self-test result: $marker" }
 }
 if ($hasSdl -and -not ($lines -match 'selftest: SDL pad detection ok')) {

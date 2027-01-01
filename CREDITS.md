@@ -17,3 +17,13 @@ This port stands on other people's work:
 
 Super Mario Galaxy is a trademark of Nintendo. This project is not affiliated with or
 endorsed by Nintendo.
+
+## Launcher art
+
+- Super Mario Galaxy logo, key art, North American cover, Rosalina, Luma and Mario
+  artwork, and the Wii Remote and Nunchuk pictures: Nintendo's official game and console
+  artwork, shown in the launcher to identify the game and its controllers (via the Super
+  Mario Wiki gallery).
+- Xbox and PlayStation controller pictures: official controller renders from PNGimg
+  (https://pngimg.com, CC BY-NC 4.0); Switch Pro Controller: Nintendo's official picture
+  (via the Super Mario Wiki), shown beside the controller settings.

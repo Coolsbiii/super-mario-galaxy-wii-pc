@@ -70,7 +70,10 @@ the pads the same SDL library reports.
 ## Launcher and saves
 
 - `Play Super Mario Galaxy.bat` at the top of the extracted zip (Windows) opens the launcher
-  (`play\Play.bat` and `play\Launch.bat` do the same). Four pages sit on the left:
+  (`play\Play.bat` and `play\Launch.bat` do the same). It wears Nintendo's own art from
+  `play/assets/` (the Super Mario Galaxy logo, the cover, Rosalina/Luma/Mario, the key art, the
+  official Xbox/PlayStation/Switch pad pictures and the Wii Remote and Nunchuk), and four pages
+  sit on the left:
   - **PLAY**: the big PLAY button (Enter works too), picture quality (High 3x / Sharpest 4x /
     Medium 2.5x / Low 2x / Wii original), start full screen and sound, an at-a-glance summary
     and a quick controls sheet that follows your bindings.

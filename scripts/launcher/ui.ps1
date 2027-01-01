@@ -175,6 +175,215 @@ function New-Card([int]$x, [int]$y, [int]$w, [int]$h, [string]$title = '', [stri
   return $card
 }
 
+# ------------------------------------------------------------------ official art
+
+# Nintendo's own Super Mario Galaxy logo, key art, cover, character art and the official
+# controller pictures ride beside the launcher in assets\. A missing or unreadable file
+# just leaves that one picture out, so the window still opens from an older copy.
+$artDir = Join-Path $play 'assets'
+$script:Art = @{}
+$script:ArtNames = @('smg-logo.png', 'smg-mario.png', 'smg-rosalina.png', 'smg-luma.png',
+  'smg-boxart.jpg', 'smg-keyart.png', 'smg-icon.png', 'pad-xbox.png', 'pad-playstation.png',
+  'pad-switch.png', 'wii-remote.png', 'wii-nunchuk.png')
+
+function Load-Art {
+  foreach ($name in $script:ArtNames) {
+    $img = $null
+    $path = Join-Path $artDir $name
+    if (Test-Path -LiteralPath $path) {
+      try { $img = [System.Drawing.Image]::FromFile($path) } catch { $img = $null }
+    }
+    $script:Art[$name] = $img
+  }
+}
+
+function Get-Art([string]$name) {
+  if ($script:Art.ContainsKey($name)) { return $script:Art[$name] }
+  return $null
+}
+
+function Get-ArtCount {
+  $count = 0
+  foreach ($name in $script:ArtNames) { if ($script:Art[$name]) { $count += 1 } }
+  return $count
+}
+
+# The box an image fills inside a frame without stretching it, or $null when the art
+# did not come with this copy of the launcher.
+function Get-ArtFit([string]$name, [int]$x, [int]$y, [int]$w, [int]$h) {
+  $img = Get-Art $name
+  if (-not $img -or $img.Width -le 0 -or $img.Height -le 0) { return $null }
+  $scale = [Math]::Min($w / $img.Width, $h / $img.Height)
+  $dw = [int]($img.Width * $scale)
+  $dh = [int]($img.Height * $scale)
+  if ($dw -lt 1 -or $dh -lt 1) { return $null }
+  return @{
+    Image = $img
+    X = $x + [int](($w - $dw) / 2)
+    Y = $y + [int](($h - $dh) / 2)
+    W = $dw
+    H = $dh
+  }
+}
+
+function Draw-Art($g, [string]$name, [int]$x, [int]$y, [int]$w, [int]$h) {
+  $fit = Get-ArtFit $name $x $y $w $h
+  if (-not $fit) { return $false }
+  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+  $rect = New-Object System.Drawing.Rectangle -ArgumentList ([int]$fit.X), ([int]$fit.Y), ([int]$fit.W), ([int]$fit.H)
+  $g.DrawImage($fit.Image, $rect)
+  return $true
+}
+
+function Draw-ArtRounded($g, [string]$name, [int]$x, [int]$y, [int]$w, [int]$h, [int]$radius) {
+  $fit = Get-ArtFit $name $x $y $w $h
+  if (-not $fit) { return $false }
+  $gp = New-RoundPath ([single]$fit.X) ([single]$fit.Y) ([single]$fit.W) ([single]$fit.H) ([single]$radius)
+  $state = $g.Save()
+  $g.SetClip($gp)
+  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+  $rect = New-Object System.Drawing.Rectangle -ArgumentList ([int]$fit.X), ([int]$fit.Y), ([int]$fit.W), ([int]$fit.H)
+  $g.DrawImage($fit.Image, $rect)
+  $g.Restore($state)
+  $gp.Dispose()
+  return $true
+}
+
+# The picture fills the whole rounded frame (cropped, never stretched): wide key art.
+function Draw-ArtCover($g, [string]$name, [int]$x, [int]$y, [int]$w, [int]$h, [int]$radius) {
+  $img = Get-Art $name
+  if (-not $img -or $img.Width -le 0 -or $img.Height -le 0) { return $false }
+  $scale = [Math]::Max($w / $img.Width, $h / $img.Height)
+  $dw = [int]($img.Width * $scale)
+  $dh = [int]($img.Height * $scale)
+  if ($dw -lt 1 -or $dh -lt 1) { return $false }
+  $dx = $x + [int](($w - $dw) / 2)
+  $dy = $y + [int](($h - $dh) / 2)
+  $gp = New-RoundPath ([single]$x) ([single]$y) ([single]$w) ([single]$h) ([single]$radius)
+  $state = $g.Save()
+  $g.SetClip($gp)
+  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+  $rect = New-Object System.Drawing.Rectangle -ArgumentList $dx, $dy, $dw, $dh
+  $g.DrawImage($img, $rect)
+  $g.Restore($state)
+  $gp.Dispose()
+  return $true
+}
+
+# A framed picture panel: the cover art in the side rail.
+function New-ArtPanel($parent, [int]$x, [int]$y, [int]$w, [int]$h, [string]$name, [int]$radius = 10) {
+  $p = New-Object System.Windows.Forms.Panel
+  $p.Location = New-Object System.Drawing.Point -ArgumentList $x, $y
+  $p.Size = New-Object System.Drawing.Size -ArgumentList $w, $h
+  $p.BackColor = $parent.BackColor
+  $p.Tag = @{ Name = $name; Radius = $radius }
+  $p.Add_Paint({
+    param($s, $e)
+    $g = $e.Graphics
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    if (Draw-ArtRounded $g ([string]$s.Tag.Name) 0 0 $s.Width $s.Height ([int]$s.Tag.Radius)) {
+      $edge = New-RoundPath ([single]0.5) ([single]0.5) ([single]($s.Width - 1.5)) ([single]($s.Height - 1.5)) ([single]$s.Tag.Radius)
+      $pen = New-Object System.Drawing.Pen -ArgumentList ([System.Drawing.Color]::FromArgb(90, 120, 144, 255)), 1
+      $g.DrawPath($pen, $edge)
+      $pen.Dispose()
+      $edge.Dispose()
+    }
+  })
+  $parent.Controls.Add($p)
+  return $p
+}
+
+# The wide key art banner: the picture fills the rounded card and is cropped to it.
+function New-ArtBanner($parent, [int]$x, [int]$y, [int]$w, [int]$h, [string]$name, [int]$radius = 16) {
+  $p = New-Object System.Windows.Forms.Panel
+  $p.Location = New-Object System.Drawing.Point -ArgumentList $x, $y
+  $p.Size = New-Object System.Drawing.Size -ArgumentList $w, $h
+  $p.BackColor = Html $PANEL
+  $p.Tag = @{ Name = $name; Radius = $radius }
+  $p.Add_Paint({
+    param($s, $e)
+    $g = $e.Graphics
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    if (-not (Draw-ArtCover $g ([string]$s.Tag.Name) 0 0 $s.Width $s.Height ([int]$s.Tag.Radius))) { return }
+    $edge = New-RoundPath ([single]1) ([single]1) ([single]($s.Width - 2)) ([single]($s.Height - 2)) ([single]$s.Tag.Radius)
+    $pen = New-Object System.Drawing.Pen -ArgumentList ([System.Drawing.Color]::FromArgb(110, 96, 128, 236)), 1.4
+    $g.DrawPath($pen, $edge)
+    $pen.Dispose()
+    $edge.Dispose()
+  })
+  $rgp = New-RoundPath ([single]0) ([single]0) ([single]$w) ([single]$h) ([single]$radius)
+  $p.Region = New-Object System.Drawing.Region -ArgumentList $rgp
+  $rgp.Dispose()
+  $parent.Controls.Add($p)
+  return $p
+}
+
+# An official controller picture on a light product tile, with its name underneath.
+function New-OfficialPadTile($parent, [int]$x, [int]$y, [int]$w, [string]$name, [string]$caption) {
+  $tileH = 72
+  $p = New-Object System.Windows.Forms.Panel
+  $p.Location = New-Object System.Drawing.Point -ArgumentList $x, $y
+  $p.Size = New-Object System.Drawing.Size -ArgumentList $w, $tileH
+  $p.BackColor = $parent.BackColor
+  $p.Tag = @{ Name = $name; Caption = $caption }
+  $p.Add_Paint({
+    param($s, $e)
+    $g = $e.Graphics
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $gp = New-RoundPath ([single]0) ([single]0) ([single]$s.Width) ([single]54) ([single]10)
+    $light = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(238, 241, 247))
+    $g.FillPath($light, $gp)
+    $light.Dispose()
+    $state = $g.Save()
+    $g.SetClip($gp)
+    $null = Draw-Art $g ([string]$s.Tag.Name) 4 3 ([int]($s.Width - 8)) 48
+    $g.Restore($state)
+    $gp.Dispose()
+    $f = New-Font 'Segoe UI' 7.5 'Bold'
+    $sf = New-Object System.Drawing.StringFormat
+    $sf.Alignment = [System.Drawing.StringAlignment]::Center
+    $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $br = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.ColorTranslator]::FromHtml($MUTED))
+    $textRect = New-Object System.Drawing.RectangleF -ArgumentList ([single]0), ([single]56), ([single]$s.Width), ([single]15)
+    $g.DrawString([string]$s.Tag.Caption, $f, $br, $textRect, $sf)
+    $br.Dispose()
+    $sf.Dispose()
+    $f.Dispose()
+  })
+  $parent.Controls.Add($p)
+  return $p
+}
+
+# The original Wii controllers on a light tile for the Player 1 card: the remote and its
+# Nunchuk standing upright, as they do on the box.
+function New-WiiPadTile($parent, [int]$x, [int]$y, [int]$w, [int]$h) {
+  $p = New-Object System.Windows.Forms.Panel
+  $p.Location = New-Object System.Drawing.Point -ArgumentList $x, $y
+  $p.Size = New-Object System.Drawing.Size -ArgumentList $w, $h
+  $p.BackColor = $parent.BackColor
+  $p.Add_Paint({
+    param($s, $e)
+    $g = $e.Graphics
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $gp = New-RoundPath ([single]0) ([single]0) ([single]$s.Width) ([single]$s.Height) ([single]10)
+    $light = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(238, 241, 247))
+    $g.FillPath($light, $gp)
+    $light.Dispose()
+    $state = $g.Save()
+    $g.SetClip($gp)
+    $remoteW = [int]($s.Width * 0.26)
+    $nunchukW = [int]($s.Width * 0.52)
+    $null = Draw-Art $g 'wii-remote.png' 8 5 $remoteW ([int]($s.Height - 10))
+    $null = Draw-Art $g 'wii-nunchuk.png' ([int]($s.Width - $nunchukW - 6)) 6 $nunchukW ([int]($s.Height - 12))
+    $g.Restore($state)
+    $gp.Dispose()
+  })
+  $parent.Controls.Add($p)
+  return $p
+}
+
+Load-Art
+
 # Draws the controller map: a stylised gamepad with its buttons named as an Xbox pad has them
 # (PlayStation pads sit the same way: Cross, Circle, Square, Triangle).
 function Invoke-GamepadPaint($sender, $e) {

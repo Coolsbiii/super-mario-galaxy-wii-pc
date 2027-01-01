@@ -213,15 +213,15 @@ function Refresh-Pads {
     if (-not $script:PadInfo.ok) {
       $message = 'Controller detection needs SDL3.dll, which ships beside the game in play\.'
       if ($script:PadInfo.error) { $message = ($script:PadInfo.error + '. Controllers still work in the game; the list here just cannot see them.') }
-      $errLabel = New-WrapLabel $message 8.5 $MUTED 780 40
+      $errLabel = New-WrapLabel $message 8.5 $MUTED 480 40
       $errLabel.Location = New-Object System.Drawing.Point -ArgumentList 0, 4
       $script:PadRows.Controls.Add($errLabel)
     } elseif ($script:PadInfo.pads.Count -eq 0) {
-      $none = New-Label 'No controller detected. Plug in an Xbox, PlayStation, Switch or other controller and press Refresh.' 9 $INK
+      $none = New-WrapLabel 'No controller detected. Plug in an Xbox, PlayStation, Switch or other controller and press Refresh.' 9 $INK 480 36
       $none.Location = New-Object System.Drawing.Point -ArgumentList 0, 2
       $script:PadRows.Controls.Add($none)
-      $note = New-Label 'Controllers are also picked up by the game when you plug them in while it runs.' 8 $MUTED
-      $note.Location = New-Object System.Drawing.Point -ArgumentList 0, 26
+      $note = New-WrapLabel 'Controllers are also picked up by the game when you plug them in while it runs.' 8 $MUTED 480 30
+      $note.Location = New-Object System.Drawing.Point -ArgumentList 0, 46
       $script:PadRows.Controls.Add($note)
     } else {
       $shown = 0
@@ -230,7 +230,7 @@ function Refresh-Pads {
         $y = $shown * 30
         $name = New-Label $pad.name 9.5 $INK -Bold
         $name.AutoSize = $false
-        $name.Size = New-Object System.Drawing.Size -ArgumentList 330, 18
+        $name.Size = New-Object System.Drawing.Size -ArgumentList 380, 18
         $name.AutoEllipsis = $true
         $name.Location = New-Object System.Drawing.Point -ArgumentList 0, ($y + 2)
         $script:PadRows.Controls.Add($name)
@@ -238,18 +238,18 @@ function Refresh-Pads {
         if ($pad.serial) { $serialText = ('serial ' + $pad.serial) }
         $typeLabel = New-Label ($pad.typeName + '  -  ' + $serialText) 8 $MUTED
         $typeLabel.AutoSize = $false
-        $typeLabel.Size = New-Object System.Drawing.Size -ArgumentList 356, 16
+        $typeLabel.Size = New-Object System.Drawing.Size -ArgumentList 380, 14
         $typeLabel.AutoEllipsis = $true
-        $typeLabel.Location = New-Object System.Drawing.Point -ArgumentList 338, ($y + 3)
+        $typeLabel.Location = New-Object System.Drawing.Point -ArgumentList 0, ($y + 16)
         $script:PadRows.Controls.Add($typeLabel)
         $badge = New-Label 'CONNECTED' 8 $GREEN -Bold
-        $badge.Location = New-Object System.Drawing.Point -ArgumentList 712, ($y + 3)
+        $badge.Location = New-Object System.Drawing.Point -ArgumentList 396, ($y + 3)
         $script:PadRows.Controls.Add($badge)
         $shown += 1
       }
       if ($script:PadInfo.pads.Count -gt 3) {
         $more = New-Label ("+{0} more connected" -f ($script:PadInfo.pads.Count - 3)) 8 $MUTED
-        $more.Location = New-Object System.Drawing.Point -ArgumentList 0, 92
+        $more.Location = New-Object System.Drawing.Point -ArgumentList 396, 76
         $script:PadRows.Controls.Add($more)
       }
     }
@@ -317,7 +317,12 @@ $form.Text = 'Super Mario Galaxy'
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedSingle'
 $form.MaximizeBox = $false
-$form.ShowIcon = $false
+$form.ShowIcon = $true
+# The game's own Luma icon as the window and taskbar picture when the art came with us.
+try {
+  $iconArt = Get-Art 'smg-icon.png'
+  if ($iconArt) { $form.Icon = [System.Drawing.Icon]::FromHandle($iconArt.GetHicon()) }
+} catch { }
 $form.ClientSize = New-Object System.Drawing.Size -ArgumentList 1000, 680
 $form.BackColor = Html $BG0
 $form.Font = New-Font 'Segoe UI' 10
@@ -337,26 +342,38 @@ $header.Add_Paint({
   $g.Clear([System.Drawing.Color]::FromArgb(9, 14, 42))
   $glow = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(46, 70, 52, 190))
   $g.FillEllipse($glow, $w - 300, -86, 420, 240)
-  $planet = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(72, 120, 92, 226))
-  $g.FillEllipse($planet, $w - 130, 6, 88, 88)
-  $ring = New-Object System.Drawing.Pen -ArgumentList ([System.Drawing.Color]::FromArgb(92, 255, 220, 120)), 2
-  $g.DrawEllipse($ring, $w - 144, 32, 116, 38)
   $star = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(200, 255, 255, 255))
   $gold = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(255, 255, 209, 70))
-  $stars = @(@(0.50, 0.20, 2), @(0.60, 0.72, 2), @(0.66, 0.28, 3), @(0.45, 0.66, 2), @(0.80, 0.76, 2), @(0.88, 0.14, 3), @(0.42, 0.34, 2), @(0.64, 0.56, 2), @(0.74, 0.42, 2))
+  $stars = @(@(0.50, 0.20, 2), @(0.56, 0.72, 2), @(0.62, 0.28, 3), @(0.48, 0.64, 2), @(0.74, 0.80, 2), @(0.88, 0.14, 3), @(0.42, 0.34, 2), @(0.52, 0.50, 2), @(0.70, 0.58, 2))
   foreach ($p in $stars) { $g.FillEllipse($star, [int]($w * $p[0]), [int]($h * $p[1]), $p[2], $p[2]) }
-  $g.FillEllipse($gold, [int]($w * 0.55), [int]($h * 0.48), 5, 5)
-  $g.FillEllipse($gold, [int]($w * 0.70), [int]($h * 0.66), 4, 4)
+  $g.FillEllipse($gold, [int]($w * 0.50), [int]($h * 0.46), 5, 5)
+  $g.FillEllipse($gold, [int]($w * 0.60), [int]($h * 0.64), 4, 4)
   $titleFont = New-Font 'Segoe UI' 22 'Bold'
+  $tagFont = New-Font 'Segoe UI' 14 'Bold'
   $subFont = New-Font 'Segoe UI' 9
   $titleBrush = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(255, 207, 64))
   $subBrush = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(176, 192, 245))
-  $g.DrawString('SUPER MARIO GALAXY', $titleFont, $titleBrush, ([single]28), ([single]8))
-  $g.DrawString('PC PORT  -  WII  -  RMGE01  -  60 Hz  -  NATIVE', $subFont, $subBrush, ([single]31), ([single]60))
+  if (Draw-Art $g 'smg-logo.png' 16 2 190 96) {
+    # Nintendo's own logo takes the title's place; the port line sits beside it.
+    $g.DrawString('PC PORT', $tagFont, $titleBrush, ([single]212), ([single]22))
+    $g.DrawString('Wii  -  RMGE01  -  60 Hz  -  Native', $subFont, $subBrush, ([single]214), ([single]56))
+  } else {
+    $planet = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(72, 120, 92, 226))
+    $g.FillEllipse($planet, $w - 130, 6, 88, 88)
+    $ring = New-Object System.Drawing.Pen -ArgumentList ([System.Drawing.Color]::FromArgb(92, 255, 220, 120)), 2
+    $g.DrawEllipse($ring, $w - 144, 32, 116, 38)
+    $planet.Dispose(); $ring.Dispose()
+    $g.DrawString('SUPER MARIO GALAXY', $titleFont, $titleBrush, ([single]28), ([single]8))
+    $g.DrawString('PC PORT  -  WII  -  RMGE01  -  60 Hz  -  NATIVE', $subFont, $subBrush, ([single]31), ([single]60))
+  }
+  # Official character art from the game: Rosalina, Luma and Mario.
+  $null = Draw-Art $g 'smg-rosalina.png' ($w - 262) 2 82 96
+  $null = Draw-Art $g 'smg-luma.png' ($w - 190) 34 56 62
+  $null = Draw-Art $g 'smg-mario.png' ($w - 138) 0 106 99
   $lineBrush = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(210, 255, 206, 58))
   $g.FillRectangle($lineBrush, 0, $h - 3, $w, 3)
-  $glow.Dispose(); $planet.Dispose(); $ring.Dispose(); $star.Dispose(); $gold.Dispose()
-  $titleFont.Dispose(); $subFont.Dispose(); $titleBrush.Dispose(); $subBrush.Dispose(); $lineBrush.Dispose()
+  $glow.Dispose(); $star.Dispose(); $gold.Dispose()
+  $titleFont.Dispose(); $tagFont.Dispose(); $subFont.Dispose(); $titleBrush.Dispose(); $subBrush.Dispose(); $lineBrush.Dispose()
 })
 $form.Controls.Add($header)
 
@@ -415,6 +432,8 @@ foreach ($key in $script:NavButtons.Keys) {
 $navFoot = New-WrapLabel "Super Mario Galaxy`nNative PC port on wii-recomp`nWii release (RMGE01)" 8 $MUTED 144 64
 $navFoot.Location = New-Object System.Drawing.Point -ArgumentList 16, 470
 $nav.Controls.Add($navFoot)
+# Nintendo's own cover, the game's face in the rail.
+[void](New-ArtPanel $nav 16 262 144 198 'smg-boxart.jpg' 10)
 
 # Footer: hint, close and the persistent PLAY button.
 $footer = New-Object System.Windows.Forms.Panel
@@ -578,9 +597,13 @@ $refreshButton.Add_Click({
 })
 $script:PadRows = New-Object System.Windows.Forms.Panel
 $script:PadRows.Location = New-Object System.Drawing.Point -ArgumentList 18, 48
-$script:PadRows.Size = New-Object System.Drawing.Size -ArgumentList 788, 100
+$script:PadRows.Size = New-Object System.Drawing.Size -ArgumentList 490, 100
 $script:PadRows.BackColor = Html $PANEL
 $padsCard.Controls.Add($script:PadRows)
+# Official pictures of the three pad families, so it is clear what plugs in.
+[void](New-OfficialPadTile $padsCard 520 46 88 'pad-xbox.png' 'Xbox')
+[void](New-OfficialPadTile $padsCard 616 46 88 'pad-playstation.png' 'PlayStation')
+[void](New-OfficialPadTile $padsCard 712 46 88 'pad-switch.png' 'Switch')
 
 $p1Card = New-Card 0 170 420 330 'Player 1'
 $pageControllers.Controls.Add($p1Card)
@@ -630,9 +653,11 @@ foreach ($row in $p1Rows) {
   })
   $ry += 40
 }
-$p1Hint = New-WrapLabel 'The keyboard and mouse drive one player, so they belong to Player 1. Re-centre snaps the Star Bits pointer back to the middle.' 8.5 $MUTED 392 60
-$p1Hint.Location = New-Object System.Drawing.Point -ArgumentList 16, 254
+$p1Hint = New-WrapLabel 'The keyboard and mouse drive one player, so they belong to Player 1. Re-centre snaps the Star Bits pointer back to the middle.' 8.5 $MUTED 246 68
+$p1Hint.Location = New-Object System.Drawing.Point -ArgumentList 16, 244
 $p1Card.Controls.Add($p1Hint)
+# The original Wii controllers, upright on a light tile like the official boxes show them.
+[void](New-WiiPadTile $p1Card 282 238 122 78)
 
 $othersCard = New-Card 436 170 388 330 'Players 2-4'
 $pageControllers.Controls.Add($othersCard)
@@ -811,6 +836,8 @@ $whereCard.Controls.Add($whereCode)
 $whereLegend = New-WrapLabel 'saves, backups, HD textures, controllers and keys, launcher settings' 8 $MUTED 236 40
 $whereLegend.Location = New-Object System.Drawing.Point -ArgumentList 16, 252
 $whereCard.Controls.Add($whereLegend)
+# Nintendo's own key art across the foot of the page.
+[void](New-ArtBanner $pageSaves 0 316 824 184 'smg-keyart.png')
 
 $script:SaveChoices = @('current', 'fresh')
 function Update-SaveRows([int]$keep = 0) {

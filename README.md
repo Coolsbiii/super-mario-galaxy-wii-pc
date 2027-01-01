@@ -30,7 +30,7 @@ A and right click shoots Star Bits (`Q` spins). Everything else is in
 | `scripts/setup-windows.ps1` | Same on Windows |
 | `scripts/patch-runtime.py` | Fixes the pinned runtime predates (2 GB `.wrd` on Windows, resting-pad pointer, scrubbed-WBFS extraction, HD texture hook) |
 | `scripts/smoke-linux.sh` | CI play test: boots the built game under Xvfb + lavapipe, drives it through the control pipe and takes screenshots; writes the fps/frame-time report to `smoke/fps.txt` |
-| `scripts/launcher/` | Launcher: a four-page window (PLAY, CONTROLLERS, CONTROLS, SAVES) with a drawn controller map, live SDL3 controller list, per-player pad and pointer picks, and click-to-rebind keyboard keys; `controllers.ps1` owns `controllers.ini`; `test-launcher.ps1` checks it in CI |
+| `scripts/launcher/` | Launcher: a four-page window (PLAY, CONTROLLERS, CONTROLS, SAVES) wearing Nintendo's official Super Mario Galaxy and controller art (`scripts/launcher/assets/`, copied to `play/assets/`), with a drawn controller map, live SDL3 controller list, per-player pad and pointer picks, and click-to-rebind keyboard keys; `controllers.ps1` owns `controllers.ini`; `test-launcher.ps1` checks it in CI |
 | `runtime-extra/` | HD texture loader compiled into the console (`hd_textures.c`/`.h`, hooked into `gx_texture.c` by `patch-runtime.py`), `stb_image.h`, and `HD-TEXTURES.md` |
 | `scripts/saves-cli.ps1`, `scripts/saves.py`, `scripts/Saves.ps1` | Save tool: lists the game's saves, makes timestamped backups in `play/save-backups/`, restores one (backing up the current save and checking the copy first), and starts from a backup or a fresh Wii-style save |
 | `scripts/release-windows.ps1` | CI: publish the Windows build to the rolling `latest` release |
@@ -68,7 +68,12 @@ Leave the disc path off / pass `-Fetch` to download the USA disc named in `game.
 ## Launcher
 
 `Play Super Mario Galaxy.bat` at the top of the zip (or `play\Play.bat`) opens the launcher
-window: four pages in a dark space theme. **PLAY** has the big PLAY button (Enter works too),
+window: four pages in a dark space theme dressed in Nintendo's own art (`scripts/launcher/assets/`,
+copied to `play/assets/`): the Super Mario Galaxy logo with Rosalina, Luma and Mario in the
+header, the North American cover in the side rail, the official Xbox, PlayStation and Switch pad
+pictures on the controllers page, the Wii Remote and Nunchuk beside Player 1, the key art on the
+saves page, and the game's Luma icon as the window icon (plain text if a copy has no assets).
+**PLAY** has the big PLAY button (Enter works too),
 picture quality, start full screen and sound, plus an at-a-glance summary. **CONTROLLERS**
 lists the controllers SDL3 sees right now and lets you pick each player's pad (any, off, or a
 pinned pad), attach a Nunchuk, Classic Controller or nothing, and choose whether the pointer

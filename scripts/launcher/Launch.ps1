@@ -40,6 +40,13 @@ if (Test-Path -LiteralPath $savesScript) { . $savesScript }
 . (Join-Path $play 'pads.ps1')
 . (Join-Path $play 'ui.ps1')
 
+if ($SelfTest) {
+  # Official art: the pictures ride in play\assets, so every one of them must load.
+  $missingArt = @($script:ArtNames | Where-Object { -not $script:Art[$_] })
+  if ($missingArt.Count -eq 0) { Write-Host ("selftest: official art ok ({0} pictures)" -f $script:ArtNames.Count) }
+  else { Write-Host ("selftest: official art missing: {0}" -f ($missingArt -join ', ')) }
+}
+
 # Picture sizes the runtime accepts, friendliest name first (WII_RECOMP_SCALE).
 $pictures = @(
   @{ Label = 'High - 3x (recommended)'; Value = '3/1' },
