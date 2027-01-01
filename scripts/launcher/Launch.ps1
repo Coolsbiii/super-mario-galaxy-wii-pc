@@ -18,6 +18,17 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
+if ($SelfTest) {
+  # A UI-thread error would otherwise open WinForms' error dialog and wait for a click:
+  # catch it, record it and close the window. The mode must be set before any window exists.
+  [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException)
+  [System.Windows.Forms.Application]::add_ThreadException({
+    param($sender, $eventArgs)
+    $script:selftestError = "selftest: unhandled: $($eventArgs.Exception.Message)"
+    try { $timer.Stop() } catch { }
+    try { $form.Close() } catch { }
+  })
+}
 
 $play = $PSScriptRoot
 $configPath = Join-Path $play 'launcher.ini'
@@ -296,12 +307,12 @@ $header.Add_Paint({
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
   $w = $sender.ClientSize.Width
   $h = $sender.ClientSize.Height
-  $rect = New-Object System.Drawing.Rectangle -ArgumentList 0, 0, $w, $h
-  $sky = New-Object System.Drawing.Drawing2D.LinearGradientBrush -ArgumentList $rect, [System.Drawing.Color]::FromArgb(9, 12, 40), [System.Drawing.Color]::FromArgb(43, 36, 122), 14.0
-  $g.FillRectangle($sky, $rect)
-  $planet = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(60, 120, 92, 226))
+  $g.Clear([System.Drawing.Color]::FromArgb(10, 14, 46))
+  $glow = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(48, 70, 52, 190))
+  $g.FillEllipse($glow, $w - 310, -80, 430, 260)
+  $planet = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(70, 120, 92, 226))
   $g.FillEllipse($planet, $w - 152, 16, 118, 118)
-  $ring = New-Object System.Drawing.Pen -ArgumentList ([System.Drawing.Color]::FromArgb(80, 255, 220, 120)), 2
+  $ring = New-Object System.Drawing.Pen -ArgumentList ([System.Drawing.Color]::FromArgb(90, 255, 220, 120)), 2
   $g.DrawEllipse($ring, $w - 168, 50, 150, 50)
   $star = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(200, 255, 255, 255))
   $gold = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(255, 255, 209, 70))
@@ -310,10 +321,13 @@ $header.Add_Paint({
   $g.FillEllipse($gold, [int]($w * 0.70), [int]($h * 0.42), 6, 6)
   $g.FillEllipse($gold, [int]($w * 0.62), [int]($h * 0.68), 4, 4)
   $titleFont = New-Font 'Segoe UI' 25 'Bold'
+  $titleBrush = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(255, 207, 64))
   $subFont = New-Font 'Segoe UI' 10.5
-  [System.Windows.Forms.TextRenderer]::DrawText($g, 'SUPER MARIO GALAXY', $titleFont, (New-Object System.Drawing.Point -ArgumentList 28, 24), [System.Drawing.Color]::FromArgb(255, 207, 64))
-  [System.Windows.Forms.TextRenderer]::DrawText($g, 'Native PC port  -  Wii  -  RMGE01  -  60 Hz', $subFont, (New-Object System.Drawing.Point -ArgumentList 31, 80), [System.Drawing.Color]::FromArgb(198, 210, 255))
-  $sky.Dispose(); $planet.Dispose(); $ring.Dispose(); $star.Dispose(); $gold.Dispose(); $titleFont.Dispose(); $subFont.Dispose()
+  $subBrush = New-Object System.Drawing.SolidBrush -ArgumentList ([System.Drawing.Color]::FromArgb(198, 210, 255))
+  $g.DrawString('SUPER MARIO GALAXY', $titleFont, $titleBrush, ([single]28), ([single]20))
+  $g.DrawString('Native PC port  -  Wii  -  RMGE01  -  60 Hz', $subFont, $subBrush, ([single]31), ([single]80))
+  $glow.Dispose(); $planet.Dispose(); $ring.Dispose(); $star.Dispose(); $gold.Dispose()
+  $titleFont.Dispose(); $titleBrush.Dispose(); $subFont.Dispose(); $subBrush.Dispose()
 })
 [void]$root.Controls.Add($header, 0, 0)
 
