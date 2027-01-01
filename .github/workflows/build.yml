@@ -19,6 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check the launcher script
+        run: |
+          bash -n scripts/launcher/launch.sh
+          bash -n scripts/setup-linux.sh
+          bash -n scripts/smoke-linux.sh
+
       - name: Cache the game disc
         id: disc
         uses: actions/cache@v4

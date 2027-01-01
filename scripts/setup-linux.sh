@@ -136,6 +136,6 @@ EOF
 chmod +x "$PLAY/play.sh" "$PLAY/launch.sh" "$PLAY/wii-recomp"
 
 echo
-echo "Done. Play with: $PLAY/play.sh"
-echo "Settings (picture size, full screen, sound, each remote's attachment): $PLAY/launch.sh"
+echo "Done. Play with: $PLAY/play.sh (the launcher menu: $PLAY/launch.sh)"
+echo "Settings (picture quality, full screen, sound, controllers, saves): $PLAY/launch.sh"
 echo "Controls are written to play/controllers.ini on the first start (Enter = A, mouse = pointer)."

@@ -28,9 +28,19 @@ valid_attachment() { case "$1" in none|nunchuk|classic) return 0 ;; esac; return
 
 # The labels the menu shows for each picture size: a scale the runtime accepts, from 1
 # (the Wii's own) to 4, or a fraction such as 5/2 (gx_draw.c's WII_RECOMP_SCALE).
-PICTURE_VALUES=(1 2 5/2 3/1 4)
-PICTURE_NAMES=('Wii native (1x)' '2x' '2.5x' '3x (as built)' '4x (sharpest)')
-ATTACHMENTS=(none nunchuk classic)
+PICTURE_VALUES=(3/1 4 5/2 2 1)
+PICTURE_NAMES=('High - 3x (recommended)' 'Sharpest - 4x' 'Medium - 2.5x' 'Low - 2x' 'Wii original - 1x')
+ATTACHMENTS=(nunchuk none classic)
+ATTACHMENT_NAMES=('Wii Remote + Nunchuk' 'Wii Remote only' 'Classic Controller')
+ATTACHMENT_VALUES=(nunchuk none classic)
+
+attachment_name() {
+  local i
+  for i in "${!ATTACHMENT_VALUES[@]}"; do
+    [ "${ATTACHMENT_VALUES[$i]}" = "$1" ] && { printf '%s' "${ATTACHMENT_NAMES[$i]}"; return 0; }
+  done
+  printf '%s' "$1"
+}
 
 picture_name() {
   local i
@@ -123,8 +133,27 @@ pick() {  # pick <title> <option>...: leaves the 1-based choice in REPLY
 }
 
 change_attachment() {  # change_attachment <player index, 0 to 3>
-  local index=$1
-  pick "Player $((index + 1))'s remote" "${ATTACHMENTS[@]}" && ATTACH[$index]=${ATTACHMENTS[$((REPLY - 1))]}
+  pick "Player $((index + 1)) controller" "${ATTACHMENT_NAMES[@]}" && ATTACH[$index]=${ATTACHMENT_VALUES[$((REPLY - 1))]}
+}
+
+controllers_menu() {
+  local answer
+  while true; do
+    echo
+    echo "Controllers (Wii Remote + Nunchuk unless changed)"
+    echo " 1) Player 1 controller  $(attachment_name "${ATTACH[0]}")"
+    echo " 2) Player 2 controller  $(attachment_name "${ATTACH[1]}")"
+    echo " 3) Player 3 controller  $(attachment_name "${ATTACH[2]}")"
+    echo " 4) Player 4 controller  $(attachment_name "${ATTACH[3]}")"
+    echo " b) Back"
+    printf 'Choose: '
+    IFS= read -r answer || return 0
+    case "$answer" in
+      1|2|3|4) change_attachment $((answer - 1)) ;;
+      b|B|'') return 0 ;;
+      *) echo "  b to go back, or a number from 1 to 4." ;;
+    esac
+  done
 }
 
 # The save tool (saves.py beside this script): lists, backs up, restores and prepares the
@@ -205,31 +234,28 @@ EOF
 menu() {
   while true; do
     echo
-    echo "Super Mario Galaxy"
-    echo " 1) Picture size       $(picture_name "$PICTURE")"
-    echo " 2) Start fullscreen   $FULLSCREEN"
+    echo "Super Mario Galaxy - PC"
+    echo " 1) Picture quality    $(picture_name "$PICTURE")"
+    echo " 2) Start full screen  $FULLSCREEN"
     echo " 3) Sound              $SOUND"
-    echo " 4) Player 1's remote  ${ATTACH[0]}"
-    echo " 5) Player 2's remote  ${ATTACH[1]}"
-    echo " 6) Player 3's remote  ${ATTACH[2]}"
-    echo " 7) Player 4's remote  ${ATTACH[3]}"
-    echo " 8) Save data          start from: $SAVE_CHOICE"
-    echo " 9) Controls           keyboard, mouse and controller bindings"
-    echo " p) Play"
+    echo " 4) Controllers        Player 1: $(attachment_name "${ATTACH[0]}")"
+    echo " 5) Save data          start from: $SAVE_CHOICE"
+    echo " 6) Controls           keys, mouse and pad"
+    echo " p) Play  (or press Enter)"
     echo " q) Quit"
     printf 'Choose: '
     local answer
     IFS= read -r answer || answer=q
     case "$answer" in
-      1) pick 'Picture size' "${PICTURE_NAMES[@]}" && PICTURE=${PICTURE_VALUES[$((REPLY - 1))]} ;;
+      1) pick 'Picture quality' "${PICTURE_NAMES[@]}" && PICTURE=${PICTURE_VALUES[$((REPLY - 1))]} ;;
       2) if [ "$FULLSCREEN" = yes ]; then FULLSCREEN=no; else FULLSCREEN=yes; fi ;;
       3) if [ "$SOUND" = yes ]; then SOUND=no; else SOUND=yes; fi ;;
-      4|5|6|7) change_attachment $((answer - 4)) ;;
-      8) saves_menu ;;
-      9) echo; controls_text; printf 'Press Enter to go back: '; read -r _ || true ;;
+      4) controllers_menu ;;
+      5) saves_menu ;;
+      6) echo; controls_text; printf 'Press Enter to go back: '; read -r _ || true ;;
       p|P|'') return 0 ;;
       q|Q) exit 0 ;;
-      *) echo "  p to play, q to quit, or a number from 1 to 9." ;;
+      *) echo "  p to play, q to quit, or a number from 1 to 6." ;;
     esac
   done
 }
